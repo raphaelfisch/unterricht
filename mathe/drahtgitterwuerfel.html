@@ -537,7 +537,8 @@ function occluded(X) {
   }
   return false;
 }
-function lineHidden(X) { return state.dashed && ((onSurface(X) && !onFront(X)) || occluded(X)); }
+// Würfel als Körper gedacht: sichtbar ist nur, was auf einer vorderen Fläche liegt; Linien im Innern (z. B. Raumdiagonale) und hinten sind verdeckt
+function lineHidden(X) { return state.dashed && (!onFront(X) || occluded(X)); }
 function pointHidden(X) { return state.dashed && (!onFront(X) || occluded(X)); }
 
 // Strecke in sichtbare und verdeckte Abschnitte zerlegen
