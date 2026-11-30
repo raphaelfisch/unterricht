@@ -537,16 +537,24 @@ function occluded(X) {
   }
   return false;
 }
-// Würfel als Körper gedacht: sichtbar ist nur, was auf einer vorderen Fläche liegt; Linien im Innern (z. B. Raumdiagonale) und hinten sind verdeckt
-function lineHidden(X) { return state.dashed && (!onFront(X) || occluded(X)); }
+// Was ist verdeckt?
+// - Würfelkanten (Gerüst): hinten verdeckt, oder hinter einer gezeichneten Fläche
+// - Ohne gezeichnete Flächen gilt der Würfel als Körper: verdeckt ist alles, was nicht auf einer vorderen Würfelfläche liegt (auch Linien im Innern)
+// - Mit gezeichneten Flächen gelten diese als Körper: verdeckt ist nur, was hinter einer Fläche liegt
+function lineHidden(X, kind) {
+  if (!state.dashed) return false;
+  if (kind === 'cube') return (onSurface(X) && !onFront(X)) || occluded(X);
+  if (POLYS.length) return occluded(X);
+  return !onFront(X);
+}
 function pointHidden(X) { return state.dashed && (!onFront(X) || occluded(X)); }
 
 // Strecke in sichtbare und verdeckte Abschnitte zerlegen
-function runs(A, Bp) {
+function runs(A, Bp, kind) {
   const N = 48, out = [];
   let cur = null;
   for (let i = 0; i < N; i++) {
-    const h = lineHidden(lerp(A, Bp, (i + 0.5) / N));
+    const h = lineHidden(lerp(A, Bp, (i + 0.5) / N), kind);
     if (!cur || cur.h !== h) { cur = { h: h, t0: i / N, t1: (i + 1) / N }; out.push(cur); }
     else cur.t1 = (i + 1) / N;
   }
@@ -615,7 +623,7 @@ function render(g, W, H, opt) {
   // 2) Linien sammeln
   const lines = []; // {A, B, color, width, h, kind}
   function addLine(A, Bp, color, width, kind) {
-    runs(A, Bp).forEach(function (rn) { lines.push({ A: lerp(A, Bp, rn.t0), B: lerp(A, Bp, rn.t1), color: color, width: width, h: rn.h, kind: kind }); });
+    runs(A, Bp, kind).forEach(function (rn) { lines.push({ A: lerp(A, Bp, rn.t0), B: lerp(A, Bp, rn.t1), color: color, width: width, h: rn.h, kind: kind }); });
   }
   EDGES.forEach(function (e) { addLine(PTS[e[0]], PTS[e[1]], '#2c2c2a', lw, 'cube'); });
   const drawnEdges = {};
