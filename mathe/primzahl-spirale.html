@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primzahl-Spirale</title>
+<style>
+  :root {
+    --bg: #0d1526;
+    --panel: #131e35;
+    --cell: #1a2742;
+    --gold: #ffc94a;
+    --text: #e8eefc;
+    --muted: #8a9bbd;
+    --line: #26355a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; overflow: hidden; }
+  #app { display: grid; grid-template-columns: 1fr clamp(320px, 25vw, 500px); height: 100vh; }
+  #stage { position: relative; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: rgba(19,30,53,.92); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 20px; font-size: clamp(16px, 2.2vh, 26px); color: var(--text); pointer-events: none;
+    transition: opacity .4s; text-align: center; max-width: 90%; }
+  #hint.off { opacity: 0; }
+  #panel { background: var(--panel); border-left: 1px solid var(--line);
+    font-size: clamp(13px, 1.95vh, 24px); padding: 1.1em 1.1em 1em;
+    display: flex; flex-direction: column; gap: 0.9em; overflow-y: auto; }
+  h1 { margin: 0; font-size: 1.45em; letter-spacing: .3px; }
+  .sub { margin: .2em 0 0; color: var(--muted); font-size: .9em; line-height: 1.35; }
+  .legend { display: inline-block; width: .8em; height: .8em; background: var(--gold);
+    border-radius: 3px; vertical-align: -.05em; margin-right: .25em; }
+  .stats { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .5em; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: .6em; padding: .45em .6em; min-width: 0; }
+  .stat .lbl { font-size: .75em; color: var(--muted); white-space: nowrap; }
+  .stat .val { font-size: 1.55em; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .stat.p .val { color: var(--gold); }
+  .ratio { grid-column: 1 / 3; font-size: 1em; text-align: center; padding: .1em 0; min-height: 2.8em; display: flex; align-items: center; justify-content: center; line-height: 1.3; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 1em; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: .72em; padding: 0 .2em .35em; }
+  td { padding: .28em .2em; border-top: 1px solid var(--line); }
+  td.r, th.r { text-align: right; }
+  tr.wait td { color: #4b5b7e; }
+  tr.new td { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: rgba(255,201,74,.35); } to { background: transparent; } }
+  .ctrl { display: flex; flex-direction: column; gap: .55em; margin-top: auto; }
+  .row { display: flex; gap: .45em; }
+  button { font: inherit; font-size: .9em; font-weight: 600; color: var(--text); background: #22325a;
+    border: 1px solid #34477a; border-radius: .55em; min-height: 2.5em; padding: 0 .7em; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: .4em; flex: 1; }
+  button:hover { background: #2a3d6b; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  button.main { background: var(--gold); color: #1a1300; border-color: var(--gold); }
+  button.main:hover { background: #ffd56e; }
+  button.icon { flex: 0 0 2.5em; padding: 0; }
+  button svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+  label.sl { display: grid; grid-template-columns: 3.6em 1fr 4em; align-items: center; gap: .5em; font-size: .85em; color: var(--muted); }
+  label.sl span.v { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; height: 1.6em; accent-color: var(--gold); }
+  button.story { background: transparent; border: 2px solid var(--gold); color: var(--gold); }
+  button.story:hover { background: rgba(255,201,74,.1); }
+
+  #overlay { position: fixed; inset: 0; background: rgba(9,14,27,.97); display: none;
+    align-items: center; justify-content: center; padding: 30px; z-index: 10; }
+  #overlay.on { display: flex; }
+  .story-box { max-width: 900px; width: 100%; }
+  .story-box h2 { font-size: 44px; margin: 0 0 26px; color: var(--gold); }
+  .step { font-size: 26px; line-height: 1.45; margin: 0 0 18px; padding-left: 22px;
+    border-left: 4px solid var(--line); opacity: 0; transform: translateY(8px); transition: all .5s; }
+  .step.show { opacity: 1; transform: none; }
+  .step.q { border-left-color: var(--gold); font-weight: 600; }
+  .story-nav { display: flex; gap: 12px; margin-top: 30px; }
+  .story-nav button { flex: 0 0 auto; min-width: 180px; }
+  .small { font-size: 15px; color: var(--muted); margin-top: 22px; }
+
+  #intro { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: none;
+    align-items: center; justify-content: center; padding: 4vh 4vw; font-size: clamp(16px, 2.6vh, 32px); }
+  #intro.on { display: flex; }
+  .page { display: none; max-width: 1200px; width: 100%; }
+  .page.wide { max-width: 1700px; }
+  .page.on { display: block; animation: fade .5s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .kicker { color: var(--muted); font-size: .9em; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .6em; }
+  .headline { font-size: 2.1em; line-height: 1.2; margin: 0 0 .7em; font-weight: 700; }
+  .headline em { font-style: normal; color: var(--gold); }
+  .lead { font-size: 1.15em; line-height: 1.45; color: var(--text); margin: 0 0 .5em; }
+  .big-q { font-size: 1.9em; font-weight: 700; color: var(--gold); margin: 0 0 .5em; line-height: 1.25; }
+  .inav { display: flex; gap: .6em; margin-top: 1.4em; flex-wrap: wrap; }
+  .inav button { flex: 0 0 auto; font-size: 1em; min-height: 2.4em; padding: 0 1.1em; }
+  .grid50 { display: grid; grid-template-columns: repeat(6, 1fr); gap: .25em; margin: .4em 0 .2em; flex: 0 0 62%; }
+  .grid50 button { font-size: 1.2em; min-height: 0; height: 1.55em; padding: 0; background: var(--cell);
+    border: 2px solid transparent; color: var(--text); font-variant-numeric: tabular-nums; }
+  .grid50 button.mark { border-color: #8fb4ff; background: #2a3d6b; }
+  .grid50 button.prime { background: var(--gold); color: #1a1300; border-color: var(--gold); }
+  .grid50 button.wrong { border-color: #ff6b6b; color: #ff9b9b; text-decoration: line-through; background: var(--cell); }
+  #mini { display: block; flex: 0 0 auto; width: min(52vh, 520px); height: min(52vh, 520px); margin: .3em 0; }
+  .grid50 button.col { outline: 3px solid rgba(255,201,74,.45); outline-offset: -3px; }
+  .note { color: var(--muted); font-size: .85em; margin: .4em 0 0; min-height: 1.3em; }
+  .split { display: flex; gap: 2em; align-items: flex-start; }
+  .split > .side { flex: 1; min-width: 0; padding-top: .4em; }
+  .defbox { border-left: 4px solid var(--line); padding-left: .8em; font-size: 1em; line-height: 1.4; margin: 0 0 1.2em; }
+  .reveal { font-size: 1.15em; line-height: 1.4; font-weight: 600; color: var(--text);
+    border-left: 4px solid var(--gold); padding-left: .8em; opacity: 0; transition: opacity .6s; margin: 0; }
+  .reveal.show { opacity: 1; }
+  .ask { font-size: 1.25em; font-weight: 700; color: var(--gold); line-height: 1.3; margin: 0 0 1em; }
+  .grid50 button.col { box-shadow: 0 0 0 3px #ffffff inset; }
+
+  @media (max-width: 860px), (orientation: portrait) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    #panel { border-left: 0; border-top: 1px solid var(--line); max-height: 52vh; font-size: 15px; }
+    .sub { display: none; }
+    .story-box h2 { font-size: 32px; }
+    .step { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hint">Die Zahlen 1, 2, 3 … laufen als Spirale nach aussen. Drücke «Start».</div>
+  </div>
+
+  <div id="panel">
+    <div>
+      <h1>Primzahl-Spirale</h1>
+      <p class="sub">Jede Zahl bekommt ein Feld. <span class="legend"></span>Primzahlen leuchten.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="lbl">Zahlen bis</div><div class="val" id="vN">0</div></div>
+      <div class="stat p"><div class="lbl">davon Primzahlen</div><div class="val" id="vP">0</div></div>
+      <div class="ratio" id="vR">&nbsp;</div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <colgroup><col style="width:36%"><col style="width:30%"><col style="width:34%"></colgroup>
+        <thead><tr><th>Zahlen bis</th><th class="r">Primzahlen</th><th class="r">etwa jede …</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+
+    <div class="ctrl">
+      <div class="row">
+        <button class="main" id="bPlay"><svg viewBox="0 0 24 24" id="icPlay"><path d="M7 4l13 8-13 8z"/></svg><span id="tPlay">Start</span></button>
+        <button id="bAll">Alles zeigen</button>
+      </div>
+      <label class="sl">Tempo <input type="range" id="sTempo" min="0" max="9" value="1"> <span class="v" id="vTempo"></span></label>
+      <label class="sl">Zoom <input type="range" id="sZoom" min="0" max="100" value="93"> <span class="v" id="vZoom"></span></label>
+      <div class="row">
+        <button id="bIntro">Einstieg</button>
+        <button id="bReset">Neu starten</button>
+        <button class="icon" id="bFull" title="Vollbild (F)"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+      </div>
+      <button id="bHl">Linien hervorheben</button>
+      <button class="story" id="bStory">Ein 167 Jahre altes Rätsel</button>
+    </div>
+  </div>
+</div>
+
+<div id="intro" class="on">
+  <div class="page on" data-p="0">
+    <p class="kicker">November 2026</p>
+    <p class="headline">Ein Mathematiker meldet: Mit Hilfe einer KI hat er das <em>berühmteste ungelöste Rätsel der Mathematik</em> gelöst.</p>
+    <p class="lead">Das Rätsel heisst <strong>Riemannsche Vermutung</strong>. Bernhard Riemann hat sie 1859 aufgestellt. Seither haben die besten Mathematikerinnen und Mathematiker versucht, sie zu beweisen, ohne Erfolg.</p>
+    <p class="lead" style="color:var(--muted)">Eine <strong style="color:var(--text)">Vermutung</strong> ist etwas, das man für wahr hält, aber noch nicht beweisen konnte.</p>
+    <p class="lead">Worum geht es? Um Zahlen, die ihr alle kennt: die <strong>Primzahlen</strong>.</p>
+    <div class="inav"><button class="main" data-go="1">Weiter</button></div>
+  </div>
+  <div class="page wide" data-p="1">
+    <p class="big-q">Wo stehen die Primzahlen?</p>
+    <p class="lead">Tippt alle Primzahlen von 1 bis 60 an. <span style="color:var(--muted);font-size:.85em">(Primzahl: hat genau zwei Teiler, 1 und die Zahl selbst)</span></p>
+    <div class="split">
+      <div class="grid50" id="g50"></div>
+      <div class="side">
+        <p class="reveal" id="n50">Ausser 2 und 3 stehen alle Primzahlen in nur zwei Spalten (weiss umrandet).<br><br>In den anderen Spalten stehen nur Vielfache von 2 oder 3.</p>
+      </div>
+    </div>
+    <div class="inav">
+      <button class="main" id="b50">Primzahlen zeigen</button>
+      <button data-go="2" id="b50n" style="visibility:hidden">Weiter</button>
+    </div>
+  </div>
+  <div class="page" data-p="2">
+    <p class="big-q">Aber welche Zahlen in diesen zwei Spalten sind Primzahlen?</p>
+    <p class="lead">25, 35, 49 und 55 stehen auch dort und sind keine Primzahlen. Eine einfache Regel, welche Zahl die nächste Primzahl ist, hat bis heute niemand gefunden.</p>
+    <p class="lead">Vielleicht sieht man mehr, wenn man die Zahlen anders anordnet.</p>
+    <div class="inav"><button class="main" data-go="3">Weiter</button></div>
+  </div>
+  <div class="page" data-p="3">
+    <p class="big-q">Eine andere Anordnung: die Spirale</p>
+    <p class="lead">Die 1 kommt in die Mitte. Von dort geht es im Kreis nach aussen.</p>
+    <div class="split">
+      <canvas id="mini"></canvas>
+      <div class="side">
+        <p class="ask">Was fällt euch bei den gelben Feldern auf?</p>
+        <p class="reveal" id="miniNote">Viele Primzahlen liegen auf schrägen Linien, zum Beispiel 7, 23 und 47.</p>
+      </div>
+    </div>
+    <div class="inav">
+      <button id="bMini">Nochmals</button>
+      <button class="main" id="bGo">Weiterzählen bis 500'000</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="story-box">
+    <h2>Ein 167 Jahre altes Rätsel</h2>
+    <p class="step">Die Linien in der Spirale entdeckte Stanisław Ulam 1963 zufällig, als er während eines langweiligen Vortrags Zahlen auf ein Blatt kritzelte.</p>
+    <p class="step">Bernhard Riemann stellte sich schon 1859 eine andere Frage: Wie viele Primzahlen gibt es bis zu einer bestimmten Zahl? Schaut in die Tabelle: Sie werden immer seltener.</p>
+    <p class="step">Riemann vermutete: Die Primzahlen werden auf eine ganz regelmässige Art seltener, ohne grosse Ausreisser.</p>
+    <p class="step">Niemand konnte das beweisen. Es gilt als das berühmteste ungelöste Problem der Mathematik. Wer es löst, erhält 1 Million Dollar.</p>
+    <p class="step">Am 20. November 2026 veröffentlichte der Mathematiker Levent Alpöge einen Beweis, gefunden zusammen mit einer KI. Ein Prüfprogramm hat jeden Schritt akzeptiert. Fachleute versuchen jetzt, den Beweis zu verstehen.</p>
+    <p class="step q">Ist etwas bewiesen, wenn nur ein Computer es überprüfen kann?</p>
+    <div class="story-nav">
+      <button class="main" id="bNext">Weiter</button>
+      <button id="bClose">Zurück zur Spirale</button>
+    </div>
+    <p class="small">Stand: Dezember 2026. Die Prüfung durch Mathematikerinnen und Mathematiker läuft noch.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Daten: Sieb, Primzahl-Anzahl, Spiralkoordinaten ----------
+  var NMAX = 1000000;
+  var isP = new Uint8Array(NMAX + 1);
+  var i, j;
+  for (i = 2; i <= NMAX; i++) isP[i] = 1;
+  for (i = 2; i * i <= NMAX; i++) {
+    if (isP[i]) for (j = i * i; j <= NMAX; j += i) isP[j] = 0;
+  }
+  var PI = new Int32Array(NMAX + 1);
+  var c = 0;
+  for (i = 1; i <= NMAX; i++) { if (isP[i]) c++; PI[i] = c; }
+
+  var X = new Int16Array(NMAX + 1), Y = new Int16Array(NMAX + 1);
+  (function () {
+    var x = 0, y = 0, n = 1, step = 1, dir = 0, k, t;
+    var dx = [1, 0, -1, 0], dy = [0, -1, 0, 1]; // rechts, oben, links, unten
+    while (n < NMAX) {
+      for (k = 0; k < 2 && n < NMAX; k++) {
+        for (t = 0; t < step && n < NMAX; t++) {
+          x += dx[dir]; y += dy[dir]; n++; X[n] = x; Y[n] = y;
+        }
+        dir = (dir + 1) % 4;
+      }
+      step++;
+    }
+  })();
+
+  // Raster (x,y) -> n und Länge der diagonalen Primzahl-Ketten
+  var OFF = 501, SIDE = 2 * OFF + 1;
+  var GRID = new Int32Array(SIDE * SIDE);
+  for (i = 1; i <= NMAX; i++) GRID[(Y[i] + OFF) * SIDE + X[i] + OFF] = i;
+  function at(x, y) {
+    x += OFF; y += OFF;
+    if (x < 0 || y < 0 || x >= SIDE || y >= SIDE) return 0;
+    return GRID[y * SIDE + x];
+  }
+  var RUN = new Uint16Array(NMAX + 1);
+  [[1, 1], [1, -1]].forEach(function (d) {
+    for (var n = 2; n <= NMAX; n++) {
+      if (!isP[n]) continue;
+      var bx = X[n] - d[0], by = Y[n] - d[1];
+      if (isP[at(bx, by)]) continue; // nicht Anfang einer Kette
+      var len = 0, x = X[n], y = Y[n], m;
+      while ((m = at(x, y)) && isP[m]) { len++; x += d[0]; y += d[1]; }
+      x = X[n]; y = Y[n];
+      while ((m = at(x, y)) && isP[m]) { if (RUN[m] < len) RUN[m] = len; x += d[0]; y += d[1]; }
+    }
+  });
+  var MINRUN = 3;
+
+  // ---------- Zustand ----------
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var stage = document.getElementById('stage');
+  var BG = '#0d1526', CELL = '#1a2742', GOLD = '#ffc94a', NUM = '#7088b3', NUMP = '#1a1300';
+  var W = 0, H = 0, cx = 0, cy = 0, s = 40;
+  var shown = 0, playing = false, acc = 0, last = 0, hl = false;
+  var RATES = [1, 3, 8, 20, 60, 200, 1000, 5000, 30000, 150000];
+  var MILES = [10, 100, 1000, 10000, 100000, 500000];
+  var reached = 0;
+
+  function fmt(n) {
+    var str = String(n), out = '';
+    while (str.length > 3) { out = '’' + str.slice(-3) + out; str = str.slice(0, -3); }
+    return str + out;
+  }
+  function sFromV(v) { return Math.pow(60, v / 100); } // 1 … 60 px
+
+  // ---------- Zeichnen ----------
+  function need() {
+    var side = Math.ceil(Math.max(W, H) / s) + 2;
+    if (side % 2 === 0) side++;
+    return Math.min(NMAX, side * side);
+  }
+
+  function drawCell(n, head) {
+    var px = cx + X[n] * s - s / 2, py = cy + Y[n] * s - s / 2;
+    if (px > W || py > H || px + s < 0 || py + s < 0) return;
+    var p = isP[n];
+    var col = GOLD;
+    if (p && hl) col = RUN[n] >= MINRUN ? '#ffe08a' : '#4a3f22';
+    if (s < 8) {
+      if (p) { ctx.fillStyle = col; ctx.fillRect(px, py, s, s); }
+      return;
+    }
+    var g = Math.max(1, s * 0.07);
+    ctx.fillStyle = BG; ctx.fillRect(px, py, s, s);
+    ctx.fillStyle = p ? col : CELL;
+    ctx.fillRect(px + g, py + g, s - 2 * g, s - 2 * g);
+    if (s >= 22) {
+      var d = String(n).length;
+      var fs = Math.min(s * 0.42, (s - 2 * g) * 0.92 / (d * 0.6));
+      ctx.font = '600 ' + fs.toFixed(1) + 'px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = p ? NUMP : NUM;
+      ctx.fillText(String(n), px + s / 2, py + s / 2 + fs * 0.04);
+    }
+    if (head) {
+      var lw = Math.max(2, s * 0.08);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = lw;
+      ctx.strokeRect(px + g + lw / 2, py + g + lw / 2, s - 2 * g - lw, s - 2 * g - lw);
+    }
+  }
+
+  function redrawAll() {
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    for (var n = 1; n <= shown; n++) drawCell(n, false);
+    if (playing && shown > 0) drawCell(shown, true);
+  }
+
+  function resize() {
+    var r = stage.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = Math.round(W / 2); cy = Math.round(H / 2);
+    redrawAll();
+  }
+
+  // ---------- Anzeige rechts ----------
+  var tb = document.getElementById('tb');
+  MILES.forEach(function (m) {
+    var tr = document.createElement('tr');
+    tr.className = 'wait';
+    tr.innerHTML = '<td>' + fmt(m) + '</td><td class="r">?</td><td class="r">?</td>';
+    tb.appendChild(tr);
+  });
+
+  function updatePanel() {
+    document.getElementById('vN').textContent = fmt(shown);
+    document.getElementById('vP').textContent = fmt(PI[shown]);
+    document.getElementById('vR').textContent = shown >= 2
+      ? 'Etwa jede ' + Math.round(shown / PI[shown]) + '. Zahl ist eine Primzahl.'
+      : ' ';
+    var rows = tb.children, k, cnt = 0;
+    for (k = 0; k < MILES.length; k++) if (shown >= MILES[k]) cnt = k + 1;
+    if (cnt !== reached) {
+      for (k = 0; k < MILES.length; k++) {
+        var tr = rows[k], m = MILES[k];
+        if (k < cnt) {
+          tr.cells[1].textContent = fmt(PI[m]);
+          tr.cells[2].textContent = Math.round(m / PI[m]) + '. Zahl';
+          if (k >= reached) tr.className = 'new'; else if (tr.className === 'wait') tr.className = '';
+        } else {
+          tr.className = 'wait'; tr.cells[1].textContent = '?'; tr.cells[2].textContent = '?';
+        }
+      }
+      reached = cnt;
+    }
+  }
+
+  var hint = document.getElementById('hint');
+  function setHint(t) {
+    if (t) { hint.textContent = t; hint.classList.remove('off'); }
+    else hint.classList.add('off');
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    document.getElementById('tPlay').textContent = on ? 'Pause' : (shown > 0 ? 'Weiter' : 'Start');
+    document.getElementById('icPlay').innerHTML = on
+      ? '<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>'
+      : '<path d="M7 4l13 8-13 8z"/>';
+    if (shown > 0 && s >= 8) drawCell(shown, on);
+    acc = 0; last = 0;
+  }
+
+  // ---------- Animation ----------
+  function tick(t) {
+    if (playing) {
+      if (!last) last = t;
+      var dt = Math.min(0.1, (t - last) / 1000);
+      last = t;
+      acc += RATES[+sTempo.value] * dt;
+      var add = Math.floor(acc);
+      if (add > 0) {
+        acc -= add;
+        var target = Math.min(shown + add, need());
+        if (target > shown) {
+          if (shown > 0 && s >= 8) drawCell(shown, false);
+          for (var n = shown + 1; n <= target; n++) drawCell(n, n === target);
+          shown = target;
+          updatePanel();
+          setHint(null);
+        }
+        if (shown >= need()) {
+          setPlaying(false);
+          setHint(s > 6 ? 'Der Bildschirm ist voll. Zoome heraus und drücke «Weiter».' : null);
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- Bedienung ----------
+  var sTempo = document.getElementById('sTempo');
+  var sZoom = document.getElementById('sZoom');
+  function showTempo() {
+    var r = RATES[+sTempo.value];
+    document.getElementById('vTempo').textContent = fmt(r) + '/s';
+  }
+  function applyZoom() {
+    s = sFromV(+sZoom.value);
+    document.getElementById('vZoom').textContent = Math.round(s / 60 * 100) + ' %';
+    redrawAll();
+  }
+  function zoomBy(dv) {
+    sZoom.value = Math.max(0, Math.min(100, +sZoom.value + dv));
+    applyZoom();
+  }
+
+  document.getElementById('bPlay').onclick = function () {
+    if (!playing && shown >= need()) { setHint('Der Bildschirm ist voll. Zoome heraus.'); return; }
+    setPlaying(!playing);
+  };
+  document.getElementById('bAll').onclick = function () {
+    if (+sZoom.value > 45) { sZoom.value = 38; s = sFromV(38); document.getElementById('vZoom').textContent = Math.round(s / 60 * 100) + ' %'; }
+    shown = Math.max(shown, need(), 500000);
+    setPlaying(false);
+    redrawAll(); updatePanel(); setHint(null);
+  };
+  document.getElementById('bReset').onclick = function () {
+    shown = 0; setPlaying(false); redrawAll(); updatePanel();
+    setHint('Die Zahlen 1, 2, 3 … laufen als Spirale nach aussen. Drücke «Start».');
+  };
+  var bHl = document.getElementById('bHl');
+  bHl.onclick = function () {
+    hl = !hl;
+    bHl.textContent = hl ? 'Alle Primzahlen gleich' : 'Linien hervorheben';
+    bHl.classList.toggle('main', hl);
+    redrawAll();
+  };
+  sTempo.oninput = showTempo;
+  sZoom.oninput = applyZoom;
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault(); zoomBy(e.deltaY > 0 ? -4 : 4);
+  }, { passive: false });
+
+  // Pinch-Zoom auf Touchscreens
+  var pinch = 0;
+  stage.addEventListener('touchmove', function (e) {
+    if (e.touches.length === 2) {
+      var a = e.touches[0], b = e.touches[1];
+      var d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (pinch) { var diff = d - pinch; if (Math.abs(diff) > 12) { zoomBy(diff > 0 ? 3 : -3); pinch = d; } }
+      else pinch = d;
+      e.preventDefault();
+    }
+  }, { passive: false });
+  stage.addEventListener('touchend', function () { pinch = 0; });
+
+  function toggleFull() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if (document.exitFullscreen) document.exitFullscreen();
+  }
+  document.getElementById('bFull').onclick = toggleFull;
+  document.addEventListener('fullscreenchange', function () { setTimeout(resize, 60); });
+
+  // ---------- Geschichte ----------
+  var overlay = document.getElementById('overlay');
+  var steps = overlay.querySelectorAll('.step');
+  var stepIdx = 0;
+  var bNext = document.getElementById('bNext');
+  function openStory() {
+    setPlaying(false);
+    stepIdx = 0;
+    for (var k = 0; k < steps.length; k++) steps[k].classList.remove('show');
+    steps[0].classList.add('show');
+    bNext.style.visibility = 'visible';
+    overlay.classList.add('on');
+    bNext.focus();
+  }
+  function nextStep() {
+    if (stepIdx < steps.length - 1) { stepIdx++; steps[stepIdx].classList.add('show'); }
+    if (stepIdx >= steps.length - 1) bNext.style.visibility = 'hidden';
+  }
+  function closeStory() { overlay.classList.remove('on'); }
+  document.getElementById('bStory').onclick = openStory;
+  bNext.onclick = nextStep;
+  document.getElementById('bClose').onclick = closeStory;
+
+  // ---------- Einstieg ----------
+  var intro = document.getElementById('intro');
+  var pages = intro.querySelectorAll('.page');
+  function goPage(k) {
+    for (var q = 0; q < pages.length; q++) pages[q].classList.toggle('on', q === k);
+  }
+  var g50 = document.getElementById('g50'), revealT = null, revealed = false;
+  for (var q = 1; q <= 60; q++) {
+    var bt = document.createElement('button');
+    bt.textContent = q; bt.dataset.n = q;
+    bt.onclick = function () { if (!revealed) this.classList.toggle('mark'); };
+    g50.appendChild(bt);
+  }
+  function resetGrid() {
+    clearTimeout(revealT); revealed = false;
+    var bs = g50.children; for (var q = 0; q < bs.length; q++) bs[q].className = '';
+    document.getElementById('n50').classList.remove('show');
+    document.getElementById('b50n').style.visibility = 'hidden';
+  }
+  document.getElementById('b50').onclick = function () {
+    if (revealed) return;
+    revealed = true;
+    var bs = g50.children, k = 0;
+    for (var q = 0; q < bs.length; q++) {
+      if (!isP[+bs[q].dataset.n]) bs[q].className = bs[q].classList.contains('mark') ? 'wrong' : '';
+    }
+    (function step() {
+      while (k < bs.length && !isP[+bs[k].dataset.n]) k++;
+      if (k < bs.length) { bs[k].className = 'prime'; k++; revealT = setTimeout(step, 220); return; }
+      for (var q = 0; q < bs.length; q++) {
+        var m = (+bs[q].dataset.n) % 6;
+        if (m === 1 || m === 5) bs[q].classList.add('col');
+      }
+      document.getElementById('n50').classList.add('show');
+      document.getElementById('b50n').style.visibility = 'visible';
+    })();
+  };
+
+  // Mini-Spirale 1–49
+  var mini = document.getElementById('mini'), mctx = mini.getContext('2d'), miniT = null;
+  var DIAG = [7, 23, 47];
+  function drawMini(upto, diag) {
+    var r = mini.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    mini.width = Math.round(r.width * dpr); mini.height = Math.round(r.height * dpr);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var S = r.width / 7, c0 = r.width / 2, n;
+    mctx.clearRect(0, 0, r.width, r.height);
+    mctx.strokeStyle = '#3a4f80'; mctx.lineWidth = Math.max(2, S * 0.06); mctx.beginPath();
+    for (n = 1; n <= upto; n++) {
+      var x = c0 + X[n] * S, y = c0 + Y[n] * S;
+      if (n === 1) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+    }
+    mctx.stroke();
+    if (diag) {
+      mctx.strokeStyle = '#ffffff'; mctx.lineWidth = Math.max(4, S * 0.1);
+      mctx.beginPath();
+      mctx.moveTo(c0 + X[DIAG[0]] * S - S * 0.7, c0 + Y[DIAG[0]] * S - S * 0.7);
+      mctx.lineTo(c0 + X[DIAG[2]] * S + S * 0.7, c0 + Y[DIAG[2]] * S + S * 0.7);
+      mctx.stroke();
+    }
+    for (n = 1; n <= upto; n++) {
+      var px = c0 + X[n] * S - S / 2, py = c0 + Y[n] * S - S / 2, g = S * 0.12;
+      mctx.fillStyle = isP[n] ? GOLD : CELL;
+      mctx.fillRect(px + g, py + g, S - 2 * g, S - 2 * g);
+      mctx.fillStyle = isP[n] ? NUMP : '#9fb2d6';
+      mctx.font = '600 ' + (S * 0.36).toFixed(1) + 'px "Segoe UI", system-ui, sans-serif';
+      mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+      mctx.fillText(String(n), px + S / 2, py + S / 2);
+    }
+    if (diag) {
+      DIAG.forEach(function (d) {
+        mctx.strokeRect(c0 + X[d] * S - S / 2 + S * 0.08, c0 + Y[d] * S - S / 2 + S * 0.08, S * 0.84, S * 0.84);
+      });
+    }
+  }
+  function playMini() {
+    clearTimeout(miniT);
+    var n = 0;
+    document.getElementById('miniNote').classList.remove('show');
+    (function step() {
+      n++; drawMini(n);
+      if (n < 49) miniT = setTimeout(step, 160);
+      else miniT = setTimeout(function () { drawMini(49, true); document.getElementById('miniNote').classList.add('show'); }, 4000);
+    })();
+  }
+  document.getElementById('bMini').onclick = playMini;
+
+  intro.addEventListener('click', function (e) {
+    var g = e.target.getAttribute && e.target.getAttribute('data-go');
+    if (g !== null && g !== undefined) { goPage(+g); if (+g === 3) playMini(); }
+  });
+  function closeIntro() {
+    clearTimeout(miniT);
+    intro.classList.remove('on');
+    if (shown < 49) {
+      shown = 49;
+      sZoom.value = 93; s = sFromV(93);
+      document.getElementById('vZoom').textContent = Math.round(s / 60 * 100) + ' %';
+      redrawAll(); updatePanel(); setPlaying(false);
+      setHint('Hier geht es weiter. Drücke «Weiter» und zähle weiter.');
+    }
+  }
+  function openIntro() {
+    setPlaying(false); resetGrid(); clearTimeout(miniT);
+    goPage(0); intro.classList.add('on');
+  }
+  document.getElementById('bGo').onclick = closeIntro;
+  document.getElementById('bIntro').onclick = openIntro;
+
+  document.addEventListener('keydown', function (e) {
+    if (intro.classList.contains('on')) {
+      if (e.key === 'f' || e.key === 'F') toggleFull();
+      return;
+    }
+    if (overlay.classList.contains('on')) {
+      if (e.key === 'Escape') closeStory();
+      else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); nextStep(); }
+      return;
+    }
+    if (e.target.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    if (e.key === ' ') { e.preventDefault(); document.getElementById('bPlay').click(); }
+    else if (e.key === '+' || e.key === '=') zoomBy(5);
+    else if (e.key === '-') zoomBy(-5);
+    else if (e.key === 'f' || e.key === 'F') toggleFull();
+    else if (e.key === 'r' || e.key === 'R') openStory();
+    else if (e.key === 'l' || e.key === 'L') bHl.click();
+  });
+
+  window.addEventListener('resize', resize);
+  showTempo();
+  s = sFromV(+sZoom.value);
+  document.getElementById('vZoom').textContent = Math.round(s / 60 * 100) + ' %';
+  resize();
+  updatePanel();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
