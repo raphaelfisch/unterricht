@@ -65,15 +65,15 @@
   #overlay { position: fixed; inset: 0; background: rgba(9,14,27,.97); display: none;
     align-items: center; justify-content: center; padding: 30px; z-index: 10; }
   #overlay.on { display: flex; }
-  .story-box { max-width: 900px; width: 100%; }
-  .story-box h2 { font-size: 44px; margin: 0 0 26px; color: var(--gold); }
-  .step { font-size: 26px; line-height: 1.45; margin: 0 0 18px; padding-left: 22px;
+  .story-box { max-width: 1000px; width: 100%; font-size: clamp(14px, 2.4vh, 28px); }
+  .story-box h2 { font-size: 1.7em; margin: 0 0 .8em; color: var(--gold); }
+  .step { font-size: 1em; line-height: 1.4; margin: 0 0 .65em; padding-left: .85em;
     border-left: 4px solid var(--line); opacity: 0; transform: translateY(8px); transition: all .5s; }
   .step.show { opacity: 1; transform: none; }
   .step.q { border-left-color: var(--gold); font-weight: 600; }
-  .story-nav { display: flex; gap: 12px; margin-top: 30px; }
-  .story-nav button { flex: 0 0 auto; min-width: 180px; }
-  .small { font-size: 15px; color: var(--muted); margin-top: 22px; }
+  .story-nav { display: flex; gap: .5em; margin-top: 1em; }
+  .story-nav button { flex: 0 0 auto; min-width: 7em; font-size: .8em; }
+  .small { font-size: .6em; color: var(--muted); margin-top: 1em; }
 
   #intro { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: none;
     align-items: center; justify-content: center; padding: 4vh 4vw; font-size: clamp(16px, 2.6vh, 32px); }
@@ -217,8 +217,8 @@
     <p class="step">Am 20. November 2026 veröffentlichte der Mathematiker Levent Alpöge einen Beweis, gefunden zusammen mit einer KI. Ein Prüfprogramm hat jeden Schritt akzeptiert. Fachleute versuchen jetzt, den Beweis zu verstehen.</p>
     <p class="step q">Ist etwas bewiesen, wenn nur ein Computer es überprüfen kann?</p>
     <div class="story-nav">
-      <button class="main" id="bNext">Weiter</button>
       <button id="bClose">Zurück zur Spirale</button>
+      <button class="main" id="bNext">Weiter</button>
     </div>
     <p class="small">Stand: Dezember 2026. Die Prüfung durch Mathematikerinnen und Mathematiker läuft noch.</p>
   </div>
