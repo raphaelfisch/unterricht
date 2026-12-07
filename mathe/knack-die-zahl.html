@@ -95,14 +95,18 @@
   tr.hl td { color: var(--gold); font-weight: 700; }
   @keyframes flash { from { background: rgba(255,201,74,.35); } to { background: transparent; } }
 
+  .split { display: flex; gap: 2.5em; align-items: flex-start; }
+  .split > .side { flex: 1; min-width: 0; }
+  .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1em; }
   .huge { font-family: Consolas, "Courier New", monospace; font-size: .7em; word-break: break-all; line-height: 1.35;
     background: var(--panel); border: 1px solid var(--line); border-radius: .5em; padding: .6em .8em;
-    max-height: 7.5em; overflow: auto; color: var(--muted); margin: .2em 0 .8em; }
+    max-height: 4.6em; overflow: auto; color: var(--muted); margin: .2em 0 .4em; }
   .lbl { font-size: .85em; color: var(--muted); margin: .6em 0 0; }
 
   @media (orientation: portrait), (max-width: 860px) {
     .split { flex-direction: column; }
     .grid { flex: none; width: 100%; }
+    .pair { grid-template-columns: minmax(0,1fr); }
     header h1 { display: none; }
   }
 </style>
@@ -162,20 +166,26 @@
   <section class="page">
     <p class="kicker">Stufe 3 · Mehr Stellen</p>
     <p class="headline">Wie viele Versuche braucht es bei grösseren Zahlen?</p>
-    <p class="lead">Der Computer probiert nur Primzahlen. Wählt, wie viele Stellen die Zahl haben soll.</p>
-    <div class="row">
-      <span class="lead" style="margin:0">Stellen: <b id="vd">6</b></span>
-      <input type="range" id="sd" min="4" max="12" value="6">
-      <button class="main" id="b3">Zahl erzeugen und knacken</button>
+    <div class="split">
+      <div class="side">
+        <p class="lead">Der Computer probiert nur Primzahlen. Wählt, wie viele Stellen die Zahl haben soll.</p>
+        <div class="row">
+          <span class="lead" style="margin:0">Stellen: <b id="vd">6</b></span>
+          <input type="range" id="sd" min="4" max="12" value="6">
+        </div>
+        <div class="row"><button class="main" id="b3">Zahl erzeugen und knacken</button></div>
+        <div class="bignum mid" id="n3"></div>
+        <p class="counter">Versuche: <b id="c3">0</b></p>
+        <p class="ask" style="margin-top:1em">Der Computer knackt alles sofort. Ist Verschlüsselung also unsicher?</p>
+      </div>
+      <div class="side">
+        <table style="margin-top:0">
+          <thead><tr><th>Stellen</th><th class="r">Versuche</th><th class="r">Computer</th><th class="r">von Hand*</th></tr></thead>
+          <tbody id="tb3"></tbody>
+        </table>
+        <p class="note">* 10 Sekunden pro Versuch, Tag und Nacht ohne Pause</p>
+      </div>
     </div>
-    <div class="bignum mid" id="n3"></div>
-    <p class="counter">Versuche: <b id="c3">0</b></p>
-    <table>
-      <thead><tr><th>Stellen</th><th class="r">Versuche</th><th class="r">Computer</th><th class="r">von Hand*</th></tr></thead>
-      <tbody id="tb3"></tbody>
-    </table>
-    <p class="note">* 10 Sekunden pro Versuch, Tag und Nacht ohne Pause</p>
-    <p class="ask" style="margin-top:1.2em">Der Computer knackt alles sofort. Ist Verschlüsselung also unsicher?</p>
     <div class="nav"><button class="main next">Weiter</button></div>
   </section>
 
@@ -451,6 +461,7 @@
       tr.innerHTML = '<td>' + d + '</td><td class="r">' + fmt(r.count) + '</td><td class="r">' +
         (r.ms < 1 ? 'unter 1 ms' : Math.round(r.ms) + ' ms') + '</td><td class="r">' + fmtDur(r.count * 10) + '</td>';
       tb3.insertBefore(tr, tb3.firstChild);
+      while (tb3.children.length > 6) tb3.removeChild(tb3.lastChild);
       busy3 = false; $('b3').disabled = false;
     });
   };
@@ -489,10 +500,10 @@
     var a = rnd(300), b = rnd(300);
     var t0 = performance.now(), c = (BigInt(a) * BigInt(b)).toString(), ms = performance.now() - t0;
     $('out5').innerHTML =
-      '<p class="lbl">Zahl A (300 Stellen)</p><div class="huge">' + a + '</div>' +
-      '<p class="lbl">Zahl B (300 Stellen)</p><div class="huge">' + b + '</div>' +
+      '<div class="pair"><div><p class="lbl">Zahl A (300 Stellen)</p><div class="huge">' + a + '</div></div>' +
+      '<div><p class="lbl">Zahl B (300 Stellen)</p><div class="huge">' + b + '</div></div></div>' +
       '<p class="lbl">A × B (' + c.length + ' Stellen)</p><div class="huge" style="color:var(--gold)">' + c + '</div>' +
-      '<p class="lead">Der Computer brauchte dafür: <strong>' + (ms < 1 ? 'unter 1 Millisekunde' : Math.round(ms) + ' Millisekunden') + '</strong></p>' +
+      '<p class="lead" style="margin:.3em 0">Der Computer brauchte dafür: <strong>' + (ms < 1 ? 'unter 1 Millisekunde' : Math.round(ms) + ' Millisekunden') + '</strong></p>' +
       '<p class="reveal show">Multiplizieren: sofort. Zerlegen: mehr als 10<sup>280</sup> Jahre.<br>Diese Einbahnstrasse schützt eure Daten im Internet.</p>';
   };
   function reset5() { $('rv5').classList.remove('show'); $('b5').hidden = false; $('demo').hidden = true; $('out5').innerHTML = ''; }

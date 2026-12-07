@@ -25,7 +25,7 @@
   .dots button.on { background: var(--gold); color: #1a1300; border-color: var(--gold); }
 
   main { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 3vh 4vw 4vh; }
-  .page { display: none; width: 100%; max-width: 1300px; }
+  .page { display: none; width: 100%; max-width: 1600px; }
   .page.on { display: block; animation: fade .4s; }
   @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -58,7 +58,8 @@
   input:focus { outline: none; border-color: var(--gold); }
   label.l { font-size: 1.05em; color: var(--muted); min-width: 11em; }
 
-  .msg { font-size: 1.05em; min-height: 1.5em; margin: .4em 0; color: var(--red); }
+  .msg { font-size: 1.05em; margin: .4em 0; color: var(--red); }
+  .msg:empty { display: none; }
 
   /* Uhr */
   #clock { width: min(58vh, 520px); height: min(58vh, 520px); flex: 0 0 auto; }
@@ -67,10 +68,10 @@
   .chips { display: flex; flex-wrap: wrap; gap: .4em; }
 
   /* Schlüssel */
-  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; margin: .8em 0 1em; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; margin: .3em 0 .8em; }
   .card { background: var(--panel); border: 2px solid var(--line); border-radius: .8em; padding: .8em 1em; }
   .card .t { font-size: .85em; color: var(--muted); margin: 0 0 .2em; }
-  .card .v { font-size: 2.6em; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .card .v { font-size: 2.2em; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .card .tag { display: inline-block; font-size: .75em; font-weight: 700; padding: .1em .6em; border-radius: 1em; margin-top: .4em; }
   .card.secret { border-color: rgba(255,138,138,.5); }
   .card.secret .v { color: var(--red); }
@@ -80,7 +81,7 @@
   .card.public .tag { background: rgba(255,201,74,.15); color: var(--gold); }
   details { background: var(--panel); border: 1px solid var(--line); border-radius: .6em; padding: .5em .9em; margin-top: 1em; }
   summary { cursor: pointer; font-weight: 600; }
-  details p { line-height: 1.5; margin: .5em 0; }
+  details p { line-height: 1.4; margin: .35em 0; }
 
   /* Tabellen */
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: .8em; }
@@ -90,9 +91,15 @@
   td.g { color: var(--gold); font-weight: 700; }
   td .s { color: var(--muted); font-size: .8em; }
 
-  .result { font-size: 2.2em; font-weight: 800; color: var(--gold); letter-spacing: .04em; margin: .3em 0;
+  .tiles { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .6em; }
+  .tile { font-size: .85em; display: grid; grid-auto-rows: 1.45em; align-items: center; text-align: center; min-width: 2.7em;
+    background: var(--cell); border-radius: .4em; padding: .25em .4em; font-variant-numeric: tabular-nums; }
+  .tile.head { background: transparent; text-align: right; color: var(--muted); font-size: .7em; grid-auto-rows: 1.81em; padding-right: .2em; }
+  .tile .g { color: var(--gold); font-weight: 700; }
+  .tile .s { color: var(--muted); font-size: .75em; }
+  .result { font-size: 1.5em; font-weight: 800; color: var(--gold); letter-spacing: .04em; margin: .3em 0;
     font-variant-numeric: tabular-nums; word-break: break-word; }
-  .box { background: var(--panel); border: 1px solid var(--line); border-radius: .6em; padding: .7em 1em; margin: .8em 0; line-height: 1.5; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: .6em; padding: .6em 1em; margin: .6em 0; line-height: 1.45; }
   .chain { display: flex; flex-wrap: wrap; gap: .25em .35em; align-items: center; font-variant-numeric: tabular-nums; margin-top: .3em; }
   .chain span { background: var(--cell); border-radius: .3em; padding: .05em .4em; }
   .chain span.end { background: var(--gold); color: #1a1300; font-weight: 700; }
@@ -151,12 +158,11 @@
     <p class="headline">Das ist dein Schlüssel</p>
     <div class="cards">
       <div class="card secret"><p class="t">Deine zwei Primzahlen</p><div class="v" id="kpq"></div><span class="tag">geheim</span></div>
-      <div class="card public"><p class="t">Dein Schloss (Primzahl × Primzahl)</p><div class="v" id="kn"></div><span class="tag">öffentlich: sag es weiter</span></div>
+      <div class="card public"><p class="t">Dein Schloss</p><div class="v" id="kn"></div><span class="tag">öffentlich: sag es weiter</span></div>
       <div class="card secret"><p class="t">Deine Geheimzahl</p><div class="v" id="kd"></div><span class="tag">geheim</span></div>
     </div>
     <p class="lead">Wer dir schreiben will, braucht nur dein <strong style="color:var(--gold)">Schloss</strong>. Lesen kann die Nachricht nur, wer die <strong style="color:var(--red)">Geheimzahl</strong> kennt, also nur du.</p>
-    <div class="row"><button id="knew">Andere Primzahlen</button></div>
-    <p class="note">Wechsle die Primzahlen nicht mehr, sobald du dein Schloss weitergegeben hast. Sonst kannst du die Nachrichten nicht mehr lesen.</p>
+    <div class="row"><button id="knew">Andere Primzahlen</button><span class="note" style="margin:0">Nicht mehr wechseln, sobald du dein Schloss weitergegeben hast.</span></div>
     <details>
       <summary>Wie entsteht die Geheimzahl?</summary>
       <div id="kexp"></div>
@@ -175,20 +181,16 @@
     </div>
     <div class="row">
       <label class="l" for="eTxt">Deine Nachricht:</label>
-      <input type="text" id="eTxt" maxlength="24" placeholder="z. B. HALLO" autocomplete="off">
+      <input type="text" id="eTxt" maxlength="20" placeholder="z. B. HALLO" autocomplete="off">
       <button class="main" id="eGo">Verschlüsseln</button>
     </div>
     <p class="msg" id="eMsg"></p>
     <div id="eOut" hidden>
       <div class="box" id="eFirst"></div>
-      <table>
-        <thead><tr><th>Buchstabe</th><th class="r">Zahl</th><th class="r">hoch 3</th><th class="r" id="eTh">auf der Uhr</th></tr></thead>
-        <tbody id="eTb"></tbody>
-      </table>
-      <p class="lead" style="margin-top:1em">Deine Geheimbotschaft:</p>
+      <div class="tiles" id="eTb"></div>
+      <p class="lead" style="margin:.8em 0 0">Deine Geheimbotschaft:</p>
       <div class="result" id="eRes"></div>
-      <div class="row"><button class="small" id="eCopy">Kopieren</button><span class="note" id="eCopied"></span></div>
-      <p class="note">Schick diese Zahlen der anderen Person, zum Beispiel über Teams oder auf einem Zettel.</p>
+      <div class="row"><button class="small" id="eCopy">Kopieren</button><span class="note" id="eCopied" style="margin:0"></span><span class="note" style="margin:0">␣ = Leerzeichen. Schick die Zahlen der anderen Person, zum Beispiel über Teams oder auf einem Zettel.</span></div>
     </div>
     <div class="nav"><button class="main next">Weiter</button></div>
   </section>
@@ -206,11 +208,8 @@
     <p class="msg" id="dMsg"></p>
     <div id="dOut" hidden>
       <div class="box" id="dFirst"></div>
-      <table>
-        <thead><tr><th>Geheimzahl</th><th class="r" id="dTh">hoch … auf der Uhr</th><th class="r">Buchstabe</th></tr></thead>
-        <tbody id="dTb"></tbody>
-      </table>
-      <p class="lead" style="margin-top:1em">Die Nachricht lautet:</p>
+      <div class="tiles" id="dTb"></div>
+      <p class="lead" style="margin:.8em 0 0">Die Nachricht lautet:</p>
       <div class="result" id="dRes"></div>
     </div>
     <div class="nav"><button class="main next">Weiter</button></div>
@@ -252,12 +251,12 @@
     return out;
   }
   function letter(m) { return m >= 1 && m <= 26 ? String.fromCharCode(64 + m) : (m === 27 ? ' ' : '?'); }
-  function letterCell(m) { return m === 27 ? '<span class="s">(Leerzeichen)</span>' : letter(m); }
   function chainHtml(list, base) {
-    var h = '';
+    var h = '', L = list.length;
     list.forEach(function (v, k) {
+      if (L > 12 && k > 4 && k < L - 3) { if (k === 5) h += '<i>· ' + base + ' → … (insgesamt ' + L + ' Schritte) …</i>'; return; }
       if (k > 0) h += '<i>· ' + base + ' →</i>';
-      h += '<span' + (k === list.length - 1 ? ' class="end"' : '') + '>' + v + '</span>';
+      h += '<span' + (k === L - 1 ? ' class="end"' : '') + '>' + v + '</span>';
     });
     return '<div class="chain">' + h + '</div>';
   }
@@ -298,7 +297,6 @@
       '3 · <strong style="color:var(--red)">' + key.d + '</strong> = ' + (E * key.d) + ' = ' + (k > 1 ? k + ' · ' : '') + key.phi + ' + 1</p>' +
       '<p>Das geht nur, wenn man die beiden Primzahlen kennt. Wer nur das Schloss ' + key.n + ' sieht, muss es zuerst zerlegen.</p>';
     $('dKey').innerHTML = 'Dein Schloss: <strong style="color:var(--gold)">' + key.n + '</strong> · Deine Geheimzahl: <strong style="color:var(--red)">' + key.d + '</strong>';
-    $('dTh').textContent = 'hoch ' + key.d + ' auf der ' + key.n + 'er-Uhr';
     $('xLead').innerHTML = 'Eve kennt dein Schloss <strong style="color:var(--gold)">' + key.n + '</strong>, denn das ist ja öffentlich. Kann sie damit deine Geheimzahl herausfinden?';
     resetX();
   }
@@ -401,18 +399,17 @@
     if (NS.indexOf(n) < 0) { msg.textContent = n + ' ist kein Schloss aus diesem Tool. Frag nochmals nach.'; return; }
     var nums = toNums($('eTxt').value);
     if (!nums.length) { msg.textContent = 'Schreib eine Nachricht mit Buchstaben.'; return; }
-    var rows = '', code = [];
+    var rows = '<div class="tile head"><span>Buchstabe</span><span>Zahl</span><span>hoch 3</span><span>auf der Uhr</span></div>', code = [];
     nums.forEach(function (o) {
       var cube = o.m * o.m * o.m, c = cube % n;
       code.push(c);
-      rows += '<tr><td>' + (o.m === 27 ? '<span class="s">(Leerzeichen)</span>' : o.ch) + '</td><td class="r">' + o.m +
-        '</td><td class="r">' + cube + '</td><td class="r g">' + c + '</td></tr>';
+      rows += '<div class="tile"><span>' + (o.m === 27 ? '<span class="s">␣</span>' : o.ch) + '</span><span>' + o.m +
+        '</span><span>' + cube + '</span><span class="g">' + c + '</span></div>';
     });
     var f = nums[0], fc = f.m * f.m * f.m;
     $('eFirst').innerHTML = 'So geht es beim ersten Buchstaben: <strong>' + f.ch + '</strong> ist die Zahl <strong>' + f.m + '</strong>.<br>' +
       f.m + ' hoch 3: ' + f.m + ' · ' + f.m + ' · ' + f.m + ' = ' + fc + '. Auf der ' + n + 'er-Uhr landet ' + fc + ' auf <strong style="color:var(--gold)">' + (fc % n) + '</strong>' +
       '<span class="note"> (' + fc + ' : ' + n + ' = ' + Math.floor(fc / n) + ' Rest ' + (fc % n) + ')</span>';
-    $('eTh').textContent = 'auf der ' + n + 'er-Uhr';
     $('eTb').innerHTML = rows;
     eCode = code.join(' ');
     $('eRes').textContent = eCode;
@@ -443,11 +440,11 @@
     for (var k = 0; k < parts.length; k++) {
       if (parts[k] >= key.n) { msg.textContent = 'Die Zahl ' + parts[k] + ' ist zu gross für dein Schloss ' + key.n + '. Wurde wirklich mit deinem Schloss verschlüsselt?'; return; }
     }
-    var rows = '', text = '';
+    var rows = '<div class="tile head"><span>Geheimzahl</span><span>hoch ' + key.d + '</span><span>Buchstabe</span></div>', text = '';
     parts.forEach(function (c) {
       var ch = chainPow(c, key.d, key.n), m = ch[ch.length - 1];
       text += letter(m);
-      rows += '<tr><td>' + c + '</td><td class="r">' + m + '</td><td class="r g">' + letterCell(m) + '</td></tr>';
+      rows += '<div class="tile"><span>' + c + '</span><span>' + m + '</span><span class="g">' + (m === 27 ? '<span class="s">␣</span>' : letter(m)) + '</span></div>';
     });
     var c0 = parts[0], ch0 = chainPow(c0, key.d, key.n);
     $('dFirst').innerHTML = 'So geht es bei der ersten Zahl: <strong>' + c0 + '</strong> wird ' + key.d + '-mal mit sich selbst multipliziert ' +
@@ -468,7 +465,8 @@
   function resetX() {
     xIdx = 0; $('xSteps').innerHTML = ''; $('xGo').hidden = false; $('xGo').textContent = 'Eve versucht es'; $('xAgain').hidden = true;
     var lines = [], n = key.n, k;
-    for (k = 2; k < key.p; k++) lines.push(n + ' : ' + k + ' geht nicht auf.');
+    var tried = []; for (k = 2; k < key.p; k++) tried.push(k);
+    if (tried.length) lines.push(n + ' : ' + tried.join(', ') + ' geht nicht auf.');
     lines.push(n + ' : ' + key.p + ' = ' + key.q + '  ✓ Geht auf! Eve kennt jetzt deine Primzahlen ' + key.p + ' und ' + key.q + '.');
     lines.push('Sie rechnet wie du: (' + key.p + ' − 1) · (' + key.q + ' − 1) = ' + key.phi + ', und dann 3 · ' + key.d + ' = ' + (E * key.d) + '.');
     lines.push('Geknackt! Eve kennt deine Geheimzahl ' + key.d + ' und kann alles lesen.');

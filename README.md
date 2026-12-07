@@ -15,6 +15,7 @@ Interaktive Web-Tools für den Unterricht.
 | `knack-die-zahl.html` | Zahlen in Primfaktoren knacken: warum grosse Schlüssel sicher sind |
 | `koerper-im-wuerfel.html` | Geometrische Körper im Würfel |
 | `primfaktorzerlegung.html` | Primfaktorzerlegung Schritt für Schritt |
+| `primzahl-spirale.html` | Ulam-Spirale bis 500'000, Primzahldichte und die Riemannsche Vermutung |
 | `rundungs-trainer.html` | Runden von Zahlen |
 | `zinsrechnung.html` | Zins- und Zinseszinsrechnung |
 
