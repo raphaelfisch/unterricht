@@ -1,249 +1,123 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de-CH">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Unterricht – Ägelsee</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg: #f5f4f0;
-      --surface: #ffffff;
-      --border: #e0ddd6;
-      --text: #1a1916;
-      --muted: #7a7872;
-      --mathe: #2d5a8e;
-      --mathe-bg: #eef3fa;
-      --mathe-accent: #4a7fc1;
-      --nt: #2e7a4f;
-      --nt-bg: #edf6f1;
-      --nt-accent: #48a970;
-      --rzg: #a3342a;
-      --rzg-bg: #fbefed;
-      --rzg-accent: #d0503f;
-    }
-
-    body {
-      font-family: 'DM Sans', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 2rem 1rem 4rem;
-    }
-
-    header {
-      max-width: 760px;
-      margin: 0 auto 3rem;
-      border-bottom: 1.5px solid var(--border);
-      padding-bottom: 1.25rem;
-    }
-
-    header h1 {
-      font-size: 1.1rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    .subjects {
-      max-width: 760px;
-      margin: 0 auto;
-      display: grid;
-      gap: 2rem;
-    }
-
-    .subject {
-      background: var(--surface);
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      overflow: hidden;
-    }
-
-    .subject-header {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 1rem 1.4rem;
-      border-bottom: 1.5px solid var(--border);
-    }
-
-    .subject.mathe .subject-header { background: var(--mathe-bg); }
-    .subject.nt .subject-header { background: var(--nt-bg); }
-    .subject.rzg .subject-header { background: var(--rzg-bg); }
-
-    .subject-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      font-weight: 600;
-      font-family: 'DM Mono', monospace;
-      flex-shrink: 0;
-    }
-
-    .subject.mathe .subject-icon { background: var(--mathe); color: white; }
-    .subject.nt .subject-icon { background: var(--nt); color: white; }
-    .subject.rzg .subject-icon { background: var(--rzg); color: white; font-size: 11px; letter-spacing: -.02em; }
-
-    .subject-title {
-      font-size: 0.95rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-    }
-
-    .subject.mathe .subject-title { color: var(--mathe); }
-    .subject.nt .subject-title { color: var(--nt); }
-    .subject.rzg .subject-title { color: var(--rzg); }
-
-    .tool-list {
-      list-style: none;
-      padding: 0.5rem 0;
-    }
-
-    .tool-list li a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0.65rem 1.4rem;
-      text-decoration: none;
-      color: var(--text);
-      font-size: 0.9rem;
-      transition: background 0.15s;
-      gap: 0.5rem;
-    }
-
-    .tool-list li a:hover {
-      background: var(--bg);
-    }
-
-    .tool-list li a .tool-name {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-    }
-
-    .tool-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .subject.mathe .tool-dot { background: var(--mathe-accent); }
-    .subject.nt .tool-dot { background: var(--nt-accent); }
-    .subject.rzg .tool-dot { background: var(--rzg-accent); }
-
-    .arrow {
-      color: var(--border);
-      font-size: 0.8rem;
-      transition: color 0.15s, transform 0.15s;
-    }
-
-    .tool-list li a:hover .arrow {
-      color: var(--muted);
-      transform: translateX(3px);
-    }
-
-    .tool-list li:not(:last-child) a {
-      border-bottom: 1px solid var(--border);
-    }
-
-    .tool-list li.group {
-      padding: 1rem 1.4rem 0.35rem;
-      font-family: 'DM Mono', monospace;
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .tool-list li.group:first-child { padding-top: 0.5rem; }
-
-    footer {
-      max-width: 760px;
-      margin: 3rem auto 0;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-      font-family: 'DM Mono', monospace;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unterricht – Ägelsee</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f4f0;--surface:#fff;--border:#e0ddd6;--text:#1a1916;--muted:#7a7872}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:inherit;text-decoration:none}
+input[type=search]{font:inherit;border:1.5px solid var(--border);background:var(--surface);border-radius:10px;padding:.6em .9em;width:100%;outline:none}
+input[type=search]:focus{border-color:#2d5a8e}
+header{max-width:1500px;margin:0 auto;padding:1.2rem clamp(1rem,3vw,2.5rem) 0}
+.row1{display:flex;align-items:center;gap:1rem;margin-bottom:.8rem;flex-wrap:wrap}
+.row1 h1{font-size:1.1rem;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-right:auto}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.tab{font:inherit;text-align:left;border:0;border-radius:14px 14px 0 0;padding:1rem 1.2rem;cursor:pointer;background:#e9e7e1;color:var(--muted);display:flex;align-items:center;gap:.8rem;min-height:64px}
+.tab .k{display:grid;place-items:center;width:2.4em;height:2.4em;border-radius:10px;background:#d6d3cb;color:#fff;font-weight:700;font-size:.85rem;flex:none}
+.tab b{font-size:1.1rem;line-height:1.2}
+.tab small{display:block;font-size:.8rem;font-weight:500}
+.tab.on{background:var(--c);color:#fff}
+.tab.on .k{background:rgba(255,255,255,.22)}
+main{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 3rem}
+.panel{background:var(--surface);border-radius:0 0 16px 16px;border-top:5px solid var(--c);padding:.4rem 1.4rem 1.6rem}
+.thema{font-size:.9rem;font-weight:700;color:var(--c);margin:1.2rem 0 .55rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.7rem}
+.card{background:var(--h);border:1.5px solid transparent;border-radius:12px;padding:.85rem 1rem;display:flex;flex-direction:column;gap:.2rem;min-height:84px;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--c)}
+.card b{font-size:1.02rem}
+.card span{font-size:.86rem;color:var(--muted);line-height:1.35}
+.card i{font-style:normal;font-size:.7rem;font-weight:700;color:var(--c)}
+.empty{color:var(--muted);padding:1.5rem 0}
+footer{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 2rem;text-align:center;font-size:.8rem;color:var(--muted)}
+@media (max-width:700px){.tab small{display:none}.tab{padding:.7rem;gap:.5rem}.tab b{font-size:.9rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-
-  <header>
-    <h1>Unterricht</h1>
-  </header>
-
-  <main class="subjects">
-
-    <section class="subject mathe">
-      <div class="subject-header">
-        <div class="subject-icon">M</div>
-        <span class="subject-title">Mathematik</span>
-      </div>
-      <ul class="tool-list">
-        <li class="group">Zahlen &amp; Rechnen</li>
-        <li><a href="mathe/ganze-zahlen.html"><span class="tool-name"><span class="tool-dot"></span>Ganze Zahlen</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/ganzzahlen-multiplikation-division.html"><span class="tool-name"><span class="tool-dot"></span>Ganzzahlen: Multiplikation & Division</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/kettenrechnen.html"><span class="tool-name"><span class="tool-dot"></span>Kettenrechnen</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/rundungs-trainer.html"><span class="tool-name"><span class="tool-dot"></span>Rundungs-Trainer</span><span class="arrow">→</span></a></li>
-        <li class="group">Teiler &amp; Primzahlen</li>
-        <li><a href="mathe/primfaktorzerlegung.html"><span class="tool-name"><span class="tool-dot"></span>Primfaktorzerlegung</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/primfaktor-bausteine.html"><span class="tool-name"><span class="tool-dot"></span>Primfaktor-Bausteine</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/primzahl-spirale.html"><span class="tool-name"><span class="tool-dot"></span>Primzahl-Spirale</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/knack-die-zahl.html"><span class="tool-name"><span class="tool-dot"></span>Knack die Zahl</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/geheimpost.html"><span class="tool-name"><span class="tool-dot"></span>Geheimpost</span><span class="arrow">→</span></a></li>
-        <li class="group">Algebra &amp; Funktionen</li>
-        <li><a href="mathe/formel-waage.html"><span class="tool-name"><span class="tool-dot"></span>Formel-Waage</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/formel-champion.html"><span class="tool-name"><span class="tool-dot"></span>Formel-Champion</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/geraden.html"><span class="tool-name"><span class="tool-dot"></span>Geraden im Koordinatensystem</span><span class="arrow">→</span></a></li>
-        <li class="group">Geometrie &amp; Raum</li>
-        <li><a href="mathe/wuerfelkoerper.html"><span class="tool-name"><span class="tool-dot"></span>Würfelkörper skizzieren</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/wuerfelkoerper-distanz.html"><span class="tool-name"><span class="tool-dot"></span>Würfelkörper-Distanz</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/koerper-im-wuerfel.html"><span class="tool-name"><span class="tool-dot"></span>Körper im Würfel</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/drahtgitterwuerfel.html"><span class="tool-name"><span class="tool-dot"></span>Drahtgitterwürfel</span><span class="arrow">→</span></a></li>
-        <li class="group">Goldener Schnitt</li>
-        <li><a href="mathe/goldener-schnitt.html"><span class="tool-name"><span class="tool-dot"></span>Goldener Schnitt</span><span class="arrow">→</span></a></li>
-        <li><a href="mathe/gesicht.html"><span class="tool-name"><span class="tool-dot"></span>Gesicht</span><span class="arrow">→</span></a></li>
-        <li class="group">Sachrechnen</li>
-        <li><a href="mathe/zinsrechnung.html"><span class="tool-name"><span class="tool-dot"></span>Zinsrechnung</span><span class="arrow">→</span></a></li>
-      </ul>
-    </section>
-
-    <section class="subject nt">
-      <div class="subject-header">
-        <div class="subject-icon">NT</div>
-        <span class="subject-title">Natur & Technik</span>
-      </div>
-      <ul class="tool-list">
-        <li><a href="nt/aggregatzustand.html"><span class="tool-name"><span class="tool-dot"></span>Aggregatzustand</span><span class="arrow">→</span></a></li>
-        <li><a href="nt/energieketten.html"><span class="tool-name"><span class="tool-dot"></span>Energieketten</span><span class="arrow">→</span></a></li>
-        <li><a href="nt/linsen-experiment.html"><span class="tool-name"><span class="tool-dot"></span>Linsen-Experiment</span><span class="arrow">→</span></a></li>
-        <li><a href="nt/reflexreaktion.html"><span class="tool-name"><span class="tool-dot"></span>Reflexreaktion</span><span class="arrow">→</span></a></li>
-        <li><a href="nt/reiz-reaktions-schema.html"><span class="tool-name"><span class="tool-dot"></span>Reiz-Reaktions-Schema</span><span class="arrow">→</span></a></li>
-        <li><a href="nt/schallausbreitung.html"><span class="tool-name"><span class="tool-dot"></span>Schallausbreitung</span><span class="arrow">→</span></a></li>
-      </ul>
-    </section>
-
-    <section class="subject rzg">
-      <div class="subject-header">
-        <div class="subject-icon">RZG</div>
-        <span class="subject-title">Räume, Zeiten, Gesellschaften</span>
-      </div>
-      <ul class="tool-list">
-        <li><a href="rzg/bundesratswahl.html"><span class="tool-name"><span class="tool-dot"></span>Bundesratswahl verstehen</span><span class="arrow">→</span></a></li>
-      </ul>
-    </section>
-
-  </main>
-
-  <footer>© Raphael Fisch</footer>
-
+<header>
+  <div class="row1"><h1>UNTERRICHT · SEK ÄGELSEE</h1></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main><div class="panel" id="panel"></div></main>
+<footer>© Raphael Fisch</footer>
+<script>
+const FAECHER = [
+ { id:'mathe', name:'Mathematik', kurz:'M', farbe:'#2d5a8e', hell:'#eef3fa', themen:[
+  { name:'Zahlen & Rechnen', tools:[
+   ['Ganze Zahlen','Addition und Subtraktion ganzer Zahlen','mathe/ganze-zahlen.html'],
+   ['Ganzzahlen: Mal & Durch','Multiplikation und Division ganzer Zahlen','mathe/ganzzahlen-multiplikation-division.html'],
+   ['Kettenrechnen','Präsentation zum Kettenrechnen','mathe/kettenrechnen.html'],
+   ['Rundungs-Trainer','Runden von Zahlen üben','mathe/rundungs-trainer.html']]},
+  { name:'Teiler & Primzahlen', tools:[
+   ['Primfaktorzerlegung','Zerlegen Schritt für Schritt','mathe/primfaktorzerlegung.html'],
+   ['Primfaktor-Bausteine','Primfaktoren als Bausteinsäulen','mathe/primfaktor-bausteine.html'],
+   ['Primzahl-Spirale','Ulam-Spirale und die Riemannsche Vermutung','mathe/primzahl-spirale.html'],
+   ['Knack die Zahl','Warum grosse Schlüssel sicher sind','mathe/knack-die-zahl.html'],
+   ['Geheimpost','Verschlüsseln mit Primzahlen','mathe/geheimpost.html']]},
+  { name:'Algebra & Funktionen', tools:[
+   ['Formel-Waage','Gleichungen im Gleichgewicht, als Spiel','mathe/formel-waage.html'],
+   ['Formel-Champion','Formeln trainieren','mathe/formel-champion.html'],
+   ['Geraden','Geraden im Koordinatensystem','mathe/geraden.html']]},
+  { name:'Geometrie & Raum', tools:[
+   ['Würfelkörper skizzieren','Körper aus Würfeln zeichnen','mathe/wuerfelkoerper.html'],
+   ['Würfelkörper-Distanzen','Pythagoras im Raum','mathe/wuerfelkoerper-distanz.html'],
+   ['Körper im Würfel','Geometrische Körper im Würfel','mathe/koerper-im-wuerfel.html'],
+   ['Drahtgitterwürfel','27 Punkte verbinden','mathe/drahtgitterwuerfel.html']]},
+  { name:'Goldener Schnitt', tools:[
+   ['Goldener Schnitt','Das Verhältnis φ entdecken','mathe/goldener-schnitt.html'],
+   ['Gesicht','Der Goldene Schnitt im Gesicht','mathe/gesicht.html']]},
+  { name:'Sachrechnen', tools:[
+   ['Zinsrechnung','Zins und Zinseszins','mathe/zinsrechnung.html']]}]},
+ { id:'nt', name:'Natur & Technik', kurz:'NT', farbe:'#2e7a4f', hell:'#edf6f1', themen:[
+  { name:'Stromkreis', tools:[
+   ['Wie fliesst der Strom?','Tafelbild zum Stromkreis','nt/strom/tafelbild-stromkreis.html'],
+   ['Grössen im Stromkreis','Spannung, Strom, Widerstand','nt/strom/grossen-im-stromkreis.html'],
+   ['Ohmsches Gesetz','U, I und R','nt/strom/ohmsches-gesetz.html'],
+   ['Multimeter','Richtig messen','nt/strom/multimeter.html'],
+   ['Knoten und Maschen','Ströme verzweigen sich','nt/strom/knoten-und-maschen.html'],
+   ['Blackbox-Schaltungen','Was steckt in der Box?','nt/strom/blackbox-schaltungen.html'],
+   ['Fehlersuche','Fehler im Stromkreis finden','nt/strom/stromkreis-fehlersuche.html'],
+   ['Lernkontrolle','Grössen im Stromkreis','nt/strom/lernkontrolle-groessen.html']]},
+  { name:'Mensch & Körper', tools:[
+   ['Reflexreaktion','Reaktionszeit messen','nt/reflexreaktion.html'],
+   ['Reiz-Reaktions-Schema','Vom Reiz zur Reaktion','nt/reiz-reaktions-schema.html']]},
+  { name:'Stoffe, Energie, Wellen', tools:[
+   ['Aggregatzustände','Fest, flüssig, gasförmig','nt/aggregatzustand.html'],
+   ['Energieketten','Energie wandelt sich um','nt/energieketten.html'],
+   ['Linsen-Experiment','Linsen und Lichtbrechung','nt/linsen-experiment.html'],
+   ['Schallausbreitung','Schall und Wellen','nt/schallausbreitung.html']]},
+  { name:'Mit Kolbi', tools:[
+   ['Forschungsweg Kerze','Forschend lernen mit Kolbi','nt/Forschungsweg-Kerze.html'],
+   ['KI-Regeln','Die KI-Regeln mit Kolbi','nt/KI-Regeln-Tutorial.html']]}]},
+ { id:'rzg', name:'Räume, Zeiten, Gesellschaften', kurz:'RZG', farbe:'#a3342a', hell:'#fbefed', themen:[
+  { name:'Politik', tools:[
+   ['Bundesratswahl verstehen','Lernpfad und Klassensimulation','rzg/bundesratswahl.html'],
+   ['Druckvorlagen','Rollenkarten, Steckbriefe, Wahlzettel (PDF)','rzg/bundesratswahl-druckvorlagen.pdf'],
+   ['Wahlplakate','Plakate der Kandidierenden (PDF)','rzg/bundesratswahl-plakate.pdf']]}]}
+];
+const ALLE = [];
+FAECHER.forEach(f => f.themen.forEach(t => t.tools.forEach(x => ALLE.push({fach:f, thema:t.name, name:x[0], txt:x[1], url:x[2]}))));
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+{
+const tabs=document.getElementById('tabs'), panel=document.getElementById('panel');
+const n=f=>f.themen.reduce((a,t)=>a+t.tools.length,0);
+let cur='mathe';
+tabs.innerHTML=FAECHER.map(f=>`<button class="tab" data-f="${f.id}" style="--c:${f.farbe}"><span class="k">${f.kurz}</span><span><b>${f.name}</b><small>${n(f)} Tools</small></span></button>`).join('');
+const card=(x,f,tag)=>`<a class="card" href="${x[2]}" style="--c:${f.farbe};--h:${f.hell}">${tag?`<i>${f.kurz}</i>`:''}<b>${esc(x[0])}</b><span>${esc(x[1])}</span></a>`;
+function draw(){
+  const f=FAECHER.find(x=>x.id===cur)||FAECHER[0];
+  tabs.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.f===f.id));
+  panel.style.setProperty('--c',f.farbe);
+  panel.innerHTML=f.themen.map(t=>`<p class="thema">${esc(t.name)}</p><div class="grid">`+t.tools.map(x=>card(x,f,false)).join('')+'</div>').join('');
+}
+tabs.onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cur=b.dataset.f;location.hash=cur;draw();};
+addEventListener('hashchange',()=>{cur=location.hash.slice(1)||'mathe';draw();});
+cur=location.hash.slice(1)||'mathe'; draw();
+}
+</script>
 </body>
 </html>
