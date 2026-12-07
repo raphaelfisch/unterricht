@@ -76,7 +76,7 @@
   .small { font-size: .6em; color: var(--muted); margin-top: 1em; }
 
   #intro { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: none;
-    align-items: center; justify-content: center; padding: 4vh 4vw; font-size: clamp(16px, 2.6vh, 32px); }
+    align-items: center; justify-content: center; padding: 4vh 4vw; font-size: clamp(15px, min(2.6vh, 2.6vw), 32px); }
   #intro.on { display: flex; }
   .page { display: none; max-width: 1200px; width: 100%; }
   .page.wide { max-width: 1700px; }
@@ -95,7 +95,7 @@
   .grid50 button.mark { border-color: #8fb4ff; background: #2a3d6b; }
   .grid50 button.prime { background: var(--gold); color: #1a1300; border-color: var(--gold); }
   .grid50 button.wrong { border-color: #ff6b6b; color: #ff9b9b; text-decoration: line-through; background: var(--cell); }
-  #mini { display: block; flex: 0 0 auto; width: min(52vh, 520px); height: min(52vh, 520px); margin: .3em 0; }
+  #mini { display: block; flex: 0 0 auto; width: min(52vh, 520px, 46vw); height: min(52vh, 520px, 46vw); margin: .3em 0; }
   .grid50 button.col { outline: 3px solid rgba(255,201,74,.45); outline-offset: -3px; }
   .note { color: var(--muted); font-size: .85em; margin: .4em 0 0; min-height: 1.3em; }
   .split { display: flex; gap: 2em; align-items: flex-start; }
@@ -109,7 +109,11 @@
 
   @media (max-width: 860px), (orientation: portrait) {
     #app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-    #panel { border-left: 0; border-top: 1px solid var(--line); max-height: 52vh; font-size: 15px; }
+    #panel { border-left: 0; border-top: 1px solid var(--line); font-size: clamp(13px, 2.3vw, 22px);
+      display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 1.2em; row-gap: .6em; align-content: start; }
+    #panel > .ctrl { grid-column: 2; grid-row: 1 / 4; margin-top: 0; }
+    #panel > :not(.ctrl) { grid-column: 1; }
+    #panel > .ctrl > button { flex: 0 0 auto; }
     .sub { display: none; }
     .story-box h2 { font-size: 32px; }
     .step { font-size: 20px; }

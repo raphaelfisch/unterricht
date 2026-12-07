@@ -12,7 +12,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { font-size: clamp(15px, 2.4vh, 30px); }
+  html { font-size: clamp(14px, min(2.4vh, 2.5vw), 30px); }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
   body { display: flex; flex-direction: column; }
@@ -103,7 +103,7 @@
     max-height: 4.6em; overflow: auto; color: var(--muted); margin: .2em 0 .4em; }
   .lbl { font-size: .85em; color: var(--muted); margin: .6em 0 0; }
 
-  @media (orientation: portrait), (max-width: 860px) {
+  @media (max-width: 700px) {
     .split { flex-direction: column; }
     .grid { flex: none; width: 100%; }
     .pair { grid-template-columns: minmax(0,1fr); }

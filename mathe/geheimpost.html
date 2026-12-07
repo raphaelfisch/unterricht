@@ -12,7 +12,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { font-size: clamp(15px, 2.4vh, 30px); }
+  html { font-size: clamp(14px, min(2.4vh, 2.3vw), 30px); }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
   body { display: flex; flex-direction: column; }
@@ -20,7 +20,7 @@
   header { display: flex; align-items: center; gap: 1em; padding: .55em 1.2em;
     background: var(--panel); border-bottom: 1px solid var(--line); }
   header h1 { margin: 0; font-size: 1.1em; white-space: nowrap; }
-  .dots { display: flex; gap: .45em; margin: 0 auto; }
+  .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: .45em; margin: 0 auto; }
   .dots button { min-height: 2.2em; padding: 0 .9em; border-radius: 1.1em; font-size: .85em; }
   .dots button.on { background: var(--gold); color: #1a1300; border-color: var(--gold); }
 
@@ -62,7 +62,7 @@
   .msg:empty { display: none; }
 
   /* Uhr */
-  #clock { width: min(58vh, 520px); height: min(58vh, 520px); flex: 0 0 auto; }
+  #clock { width: min(58vh, 520px, 45vw); height: min(58vh, 520px, 45vw); flex: 0 0 auto; }
   .clocktxt { font-size: 1.4em; font-variant-numeric: tabular-nums; margin: .3em 0; }
   .clocktxt b { color: var(--gold); }
   .chips { display: flex; flex-wrap: wrap; gap: .4em; }
@@ -109,10 +109,11 @@
   .steps p.show { display: block; animation: fade .5s; }
   .steps p.big { border-left-color: var(--gold); font-weight: 700; color: var(--gold); }
 
-  @media (orientation: portrait), (max-width: 860px) {
+  @media (max-width: 700px) {
     .split { flex-direction: column; }
     .cards { grid-template-columns: 1fr; }
     header h1 { display: none; }
+    #clock { width: min(80vw, 420px); height: min(80vw, 420px); }
   }
 </style>
 </head>
