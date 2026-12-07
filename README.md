@@ -10,7 +10,9 @@ Interaktive Web-Tools für den Unterricht.
 | `formel-champion.html` | Formeltraining |
 | `formel-waage.html` | Gleichgewicht von Gleichungen |
 | `ganzzahlen-multiplikation-division.html` | Multiplikation & Division mit ganzen Zahlen |
+| `geheimpost.html` | Verschlüsseln mit Primzahlen (Mini-RSA): Uhr-Rechnen, eigener Schlüssel, Geheimbotschaften |
 | `kettenrechnen.html` | Kettenrechnen-Trainer |
+| `knack-die-zahl.html` | Zahlen in Primfaktoren knacken: warum grosse Schlüssel sicher sind |
 | `koerper-im-wuerfel.html` | Geometrische Körper im Würfel |
 | `primfaktorzerlegung.html` | Primfaktorzerlegung Schritt für Schritt |
 | `rundungs-trainer.html` | Runden von Zahlen |

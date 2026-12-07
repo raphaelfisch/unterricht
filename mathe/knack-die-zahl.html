@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knack die Zahl</title>
+<meta name="claude:search" content="Interaktives Unterrichtstool zur Primfaktorzerlegung und Verschlüsselung in vier Stufen. Lernende knacken Zahlen erst von Hand, dann mit immer schlaueren Strategien des Computers, und sehen, wie der Aufwand mit der Stellenzahl explodiert. Dunkles Design mit Gold, für Beamer und Tablet.">
+<style>
+  :root {
+    --bg: #0d1526; --panel: #131e35; --cell: #1a2742; --gold: #ffc94a;
+    --text: #e8eefc; --muted: #8a9bbd; --line: #26355a; --red: #ff8a8a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { font-size: clamp(15px, 2.4vh, 30px); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  body { display: flex; flex-direction: column; }
+
+  header { display: flex; align-items: center; gap: 1em; padding: .55em 1.2em;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 1.1em; white-space: nowrap; }
+  .dots { display: flex; gap: .45em; margin: 0 auto; }
+  .dots button { width: 2.2em; height: 2.2em; min-height: 0; border-radius: 50%; padding: 0; }
+  .dots button.on { background: var(--gold); color: #1a1300; border-color: var(--gold); }
+
+  main { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 3vh 4vw 4vh; }
+  .page { display: none; width: 100%; max-width: 1300px; }
+  .page.on { display: block; animation: fade .4s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  button { font: inherit; font-weight: 600; color: var(--text); background: #22325a;
+    border: 1px solid #34477a; border-radius: .55em; min-height: 2.5em; padding: 0 1.1em; cursor: pointer; }
+  button:hover { background: #2a3d6b; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  button.main { background: var(--gold); color: #1a1300; border-color: var(--gold); }
+  button.main:hover { background: #ffd56e; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.icon { width: 2.5em; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  button svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+
+  .kicker { color: var(--muted); font-size: .9em; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .5em; }
+  .headline { font-size: 2em; line-height: 1.2; margin: 0 0 .5em; font-weight: 700; }
+  .headline em { font-style: normal; color: var(--gold); }
+  .lead { font-size: 1.15em; line-height: 1.45; margin: 0 0 .6em; }
+  .ask { font-size: 1.25em; font-weight: 700; color: var(--gold); line-height: 1.3; margin: 0 0 .8em; }
+  .note { color: var(--muted); font-size: .85em; margin: .5em 0 0; }
+  .nav { display: flex; gap: .6em; margin-top: 1.4em; flex-wrap: wrap; }
+  .reveal { font-size: 1.15em; line-height: 1.45; font-weight: 600; border-left: 4px solid var(--gold);
+    padding-left: .8em; margin: 1em 0 0; display: none; }
+  .reveal.show { display: block; animation: fade .5s; }
+
+  .bignum { font-size: 4.2em; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums;
+    line-height: 1.1; margin: .1em 0 .3em; }
+  .bignum.mid { font-size: 2.3em; min-height: 2.4em; }
+  .bignum .fac { display: block; font-size: .7em; color: var(--text); }
+  .row { display: flex; gap: .7em; align-items: center; flex-wrap: wrap; }
+  input[type=number] { font: inherit; font-size: 1.6em; width: 4.5em; padding: .1em .4em; background: var(--cell);
+    color: var(--text); border: 2px solid #34477a; border-radius: .4em; }
+  input[type=number]:focus { outline: none; border-color: var(--gold); }
+  input[type=range] { width: 12em; height: 1.6em; accent-color: var(--gold); }
+  .counter { font-size: 1.1em; color: var(--muted); margin: 0; }
+  .counter b { color: var(--text); font-size: 1.5em; font-variant-numeric: tabular-nums; }
+  .fb { font-size: 1.45em; min-height: 1.6em; margin: .6em 0 .3em; font-variant-numeric: tabular-nums; }
+  .fb.no { color: var(--red); }
+  .fb.yes { color: var(--gold); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: .35em; }
+  .chip { padding: .1em .6em; border-radius: 1em; background: var(--cell); border: 1px solid var(--line);
+    color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip.yes { background: var(--gold); color: #1a1300; border-color: var(--gold); font-weight: 700; }
+
+  .split { display: flex; gap: 2em; align-items: flex-start; }
+  .split > .side { flex: 1; min-width: 0; }
+  .grid { flex: 0 0 50%; display: grid; grid-template-columns: repeat(10, 1fr); gap: .22em; }
+  .grid div { background: var(--cell); border: 2px solid transparent; border-radius: .3em; text-align: center;
+    padding: .2em 0; font-weight: 600; font-variant-numeric: tabular-nums; transition: background .15s, opacity .3s; }
+  .grid div.dim { opacity: .15; }
+  .grid div.t { background: #2a3d6b; color: #9fb2d6; }
+  .grid div.cur { border-color: #fff; }
+  .grid div.hit { background: var(--gold); color: #1a1300; }
+  .grid div.far { opacity: .15; text-decoration: line-through; }
+  .found { font-size: 1.2em; font-weight: 700; color: var(--gold); min-height: 1.4em; margin: .3em 0 .8em; }
+  .bars { display: flex; flex-direction: column; gap: .4em; margin-top: 1em; }
+  .bar { display: grid; grid-template-columns: 8.5em 1fr 3em; gap: .6em; align-items: center; font-size: .95em; }
+  .bar .bt { height: 1.1em; background: var(--cell); border-radius: .3em; overflow: hidden; }
+  .bar .bt span { display: block; height: 100%; background: var(--gold); transition: width .6s; }
+  .bar .bv { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 1em; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: .8em; padding: 0 .5em .4em; }
+  td { padding: .4em .5em; border-top: 1px solid var(--line); font-size: 1.05em; }
+  td.r, th.r { text-align: right; }
+  td small { display: block; color: var(--gold); font-size: .7em; }
+  tr.new td { animation: flash 1.2s ease-out; }
+  tr.hl td { color: var(--gold); font-weight: 700; }
+  @keyframes flash { from { background: rgba(255,201,74,.35); } to { background: transparent; } }
+
+  .huge { font-family: Consolas, "Courier New", monospace; font-size: .7em; word-break: break-all; line-height: 1.35;
+    background: var(--panel); border: 1px solid var(--line); border-radius: .5em; padding: .6em .8em;
+    max-height: 7.5em; overflow: auto; color: var(--muted); margin: .2em 0 .8em; }
+  .lbl { font-size: .85em; color: var(--muted); margin: .6em 0 0; }
+
+  @media (orientation: portrait), (max-width: 860px) {
+    .split { flex-direction: column; }
+    .grid { flex: none; width: 100%; }
+    header h1 { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Knack die Zahl</h1>
+  <nav class="dots" id="dots"></nav>
+  <button id="home">Zum Anfang</button>
+  <button class="icon" id="full" title="Vollbild (F)"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+</header>
+
+<main id="main">
+
+  <!-- Stufe 1 -->
+  <section class="page on">
+    <p class="kicker">Stufe 1 · Von Hand</p>
+    <p class="headline">Knackt die Zahl!</p>
+    <p class="lead">221 ist das Produkt von zwei Primzahlen. Welche? Teilt 221 durch eine Zahl und schaut, ob es aufgeht.</p>
+    <div class="bignum" id="n1">221</div>
+    <div class="row">
+      <span class="lead" style="margin:0">221 :</span>
+      <input type="number" id="in1" min="2" max="220" inputmode="numeric" autocomplete="off">
+      <button class="main" id="b1">Teilen</button>
+      <p class="counter" style="margin-left:1em">Versuche: <b id="c1">0</b></p>
+    </div>
+    <div class="fb" id="fb1"></div>
+    <div class="chips" id="ch1"></div>
+    <div class="nav">
+      <button id="r1">Nochmals</button>
+      <button class="main next" id="w1" hidden>Weiter</button>
+    </div>
+  </section>
+
+  <!-- Stufe 2 -->
+  <section class="page">
+    <p class="kicker">Stufe 2 · Schlauer knacken</p>
+    <p class="headline">Jetzt probiert der Computer: <em>8633</em></p>
+    <div class="split">
+      <div class="grid" id="g2"></div>
+      <div class="side">
+        <p class="counter">Versuche: <b id="c2">0</b></p>
+        <div class="found" id="f2"></div>
+        <p class="ask" id="q2"></p>
+        <button class="main" id="b2"></button>
+        <div class="bars" id="bars2"></div>
+        <p class="reveal" id="rv2"></p>
+      </div>
+    </div>
+    <div class="nav">
+      <button id="r2">Nochmals</button>
+      <button class="main next" id="w2" hidden>Weiter</button>
+    </div>
+  </section>
+
+  <!-- Stufe 3 -->
+  <section class="page">
+    <p class="kicker">Stufe 3 · Mehr Stellen</p>
+    <p class="headline">Wie viele Versuche braucht es bei grösseren Zahlen?</p>
+    <p class="lead">Der Computer probiert nur Primzahlen. Wählt, wie viele Stellen die Zahl haben soll.</p>
+    <div class="row">
+      <span class="lead" style="margin:0">Stellen: <b id="vd">6</b></span>
+      <input type="range" id="sd" min="4" max="12" value="6">
+      <button class="main" id="b3">Zahl erzeugen und knacken</button>
+    </div>
+    <div class="bignum mid" id="n3"></div>
+    <p class="counter">Versuche: <b id="c3">0</b></p>
+    <table>
+      <thead><tr><th>Stellen</th><th class="r">Versuche</th><th class="r">Computer</th><th class="r">von Hand*</th></tr></thead>
+      <tbody id="tb3"></tbody>
+    </table>
+    <p class="note">* 10 Sekunden pro Versuch, Tag und Nacht ohne Pause</p>
+    <p class="ask" style="margin-top:1.2em">Der Computer knackt alles sofort. Ist Verschlüsselung also unsicher?</p>
+    <div class="nav"><button class="main next">Weiter</button></div>
+  </section>
+
+  <!-- Stufe 4 -->
+  <section class="page">
+    <p class="kicker">Stufe 4 · Die Wand</p>
+    <p class="headline">Und mit noch mehr Stellen?</p>
+    <p class="lead">Ab hier schätzen wir nur noch. Ein sehr schneller Computer schafft etwa <strong>1 Milliarde Versuche pro Sekunde</strong>.</p>
+    <table>
+      <thead><tr><th>Stellen</th><th class="r">Versuche (ungefähr)</th><th class="r">Der Computer braucht</th></tr></thead>
+      <tbody id="tb4"></tbody>
+    </table>
+    <p class="note" id="n4" hidden>Zum Vergleich: Das Universum ist etwa 14 Milliarden Jahre alt.</p>
+    <p class="reveal" id="rv4">Fachleute haben mit viel schlaueren Methoden als Probieren schon Zahlen mit rund 250 Stellen geknackt. 600 Stellen schafft niemand.</p>
+    <div class="nav">
+      <button class="main" id="b4">Mehr Stellen</button>
+      <button class="main next" id="w4" hidden>Weiter</button>
+    </div>
+  </section>
+
+  <!-- Schluss -->
+  <section class="page">
+    <p class="kicker">Zum Schluss</p>
+    <p class="headline">Warum kann deine Bank trotzdem <em>jede Sekunde</em> verschlüsseln?</p>
+    <button class="main" id="b5">Auflösen</button>
+    <p class="reveal" id="rv5">Um ein Schloss zu bauen, muss man nur zwei Primzahlen <strong>multiplizieren</strong>. Das geht auch mit riesigen Zahlen blitzschnell. Nur der Weg zurück, das <strong>Zerlegen</strong>, dauert ewig.</p>
+    <div id="demo" hidden>
+      <div class="nav"><button id="b5b">Ausprobieren: zwei 300-stellige Zahlen multiplizieren</button></div>
+      <div id="out5"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Primzahlen (Sieb bis 1 Million) ----------
+  var NMAX = 1000000, sieve = new Uint8Array(NMAX + 1), primes = [], i, j;
+  for (i = 2; i <= NMAX; i++) sieve[i] = 1;
+  for (i = 2; i * i <= NMAX; i++) if (sieve[i]) for (j = i * i; j <= NMAX; j += i) sieve[j] = 0;
+  for (i = 2; i <= NMAX; i++) if (sieve[i]) primes.push(i);
+  function isPrime(n) {
+    if (n <= NMAX) return n >= 2 && sieve[n] === 1;
+    for (var k = 0; k < primes.length; k++) {
+      var p = primes[k];
+      if (p * p > n) return true;
+      if (n % p === 0) return false;
+    }
+    return true;
+  }
+
+  // ---------- Formatierung ----------
+  function fmt(n) {
+    var s = String(n), o = '';
+    while (s.length > 3) { o = '’' + s.slice(-3) + o; s = s.slice(0, -3); }
+    return s + o;
+  }
+  function round2(v) { // auf 2 gültige Ziffern
+    if (v < 100) return Math.round(v);
+    var f = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+    return Math.round(v / f) * f;
+  }
+  function words(v) { // v < 10^15
+    var u = [[1e12, 'Billion', 'Billionen'], [1e9, 'Milliarde', 'Milliarden'], [1e6, 'Million', 'Millionen']];
+    for (var k = 0; k < u.length; k++) {
+      if (v >= u[k][0]) { var n = Math.round(v / u[k][0]); return n + ' ' + (n === 1 ? u[k][1] : u[k][2]); }
+    }
+    return fmt(round2(v));
+  }
+  function power(L) { return 'mehr als 10<sup>' + Math.floor(L) + '</sup>'; }
+  function plural(n, s, p) { return fmt(n) + ' ' + (n === 1 ? s : p); }
+  var YEAR = 31557600;
+  function yearsText(LY) {
+    if (LY < 3) return plural(Math.max(1, Math.round(Math.pow(10, LY))), 'Jahr', 'Jahre');
+    if (LY < 15) return words(Math.pow(10, LY)) + ' Jahre';
+    return power(LY) + ' Jahre';
+  }
+  function fmtDur(s) {
+    if (s < 1) return 'unter 1 Sekunde';
+    if (s < 60) return plural(Math.round(s), 'Sekunde', 'Sekunden');
+    if (s < 3600) return plural(Math.round(s / 60), 'Minute', 'Minuten');
+    if (s < 86400) return plural(Math.round(s / 3600), 'Stunde', 'Stunden');
+    if (s < YEAR) return plural(Math.round(s / 86400), 'Tag', 'Tage');
+    return yearsText(Math.log10(s / YEAR));
+  }
+
+  // ---------- Navigation ----------
+  var pages = document.querySelectorAll('.page'), cur = 0, dots = $('dots');
+  for (i = 0; i < pages.length; i++) {
+    var db = document.createElement('button');
+    db.textContent = i + 1; db.dataset.p = i;
+    db.title = i < 4 ? 'Stufe ' + (i + 1) : 'Zum Schluss';
+    dots.appendChild(db);
+  }
+  function go(k) {
+    cur = k;
+    for (var q = 0; q < pages.length; q++) {
+      pages[q].classList.toggle('on', q === k);
+      dots.children[q].classList.toggle('on', q === k);
+    }
+    $('main').scrollTop = 0;
+    if (k === 0 && !solved1) setTimeout(function () { $('in1').focus(); }, 50);
+  }
+  dots.onclick = function (e) { if (e.target.dataset.p !== undefined) go(+e.target.dataset.p); };
+  $('main').addEventListener('click', function (e) {
+    if (e.target.classList.contains('next')) go(Math.min(cur + 1, pages.length - 1));
+  });
+  $('home').onclick = function () { reset1(); reset2(); reset3(); reset4(); reset5(); go(0); };
+
+  function toggleFull() {
+    if (!document.fullscreenElement) { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+    else if (document.exitFullscreen) document.exitFullscreen();
+  }
+  $('full').onclick = toggleFull;
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'f' || e.key === 'F') toggleFull();
+  });
+
+  // ---------- Stufe 1: von Hand ----------
+  var N1 = 221, tried1, count1, solved1;
+  function reset1() {
+    tried1 = {}; count1 = 0; solved1 = false;
+    $('n1').textContent = '221'; $('c1').textContent = '0';
+    $('fb1').textContent = ''; $('fb1').className = 'fb'; $('ch1').innerHTML = '';
+    $('in1').value = ''; $('in1').disabled = false; $('b1').disabled = false; $('w1').hidden = true;
+  }
+  function msg1(t) { $('fb1').className = 'fb'; $('fb1').textContent = t; $('in1').select(); }
+  function try1() {
+    if (solved1) return;
+    var v = $('in1').value.trim();
+    if (!/^\d+$/.test(v)) { msg1('Gebt eine ganze Zahl ein.'); return; }
+    var k = +v;
+    if (k === 0) { msg1('Durch 0 kann man nicht teilen.'); return; }
+    if (k === 1) { msg1('Durch 1 geht jede Zahl auf. Das hilft nicht.'); return; }
+    if (k === N1) { msg1('Durch 221 geht 221 natürlich auf. Das hilft nicht.'); return; }
+    if (k > N1) { msg1('Zu gross: Der Faktor muss kleiner als 221 sein.'); return; }
+    if (tried1[k]) { msg1('Die ' + k + ' habt ihr schon probiert.'); return; }
+    tried1[k] = 1; count1++; $('c1').textContent = count1;
+    var q = Math.floor(N1 / k), r = N1 % k;
+    var chip = document.createElement('span');
+    chip.className = 'chip'; chip.textContent = k;
+    if (r === 0) {
+      chip.className = 'chip yes'; solved1 = true;
+      $('fb1').className = 'fb yes';
+      $('fb1').textContent = '221 : ' + k + ' = ' + q + '  ✓ geht auf! Geschafft nach ' + plural(count1, 'Versuch', 'Versuchen') + '.';
+      $('n1').textContent = '221 = ' + Math.min(k, q) + ' × ' + Math.max(k, q);
+      $('in1').disabled = true; $('b1').disabled = true; $('w1').hidden = false;
+    } else {
+      $('fb1').className = 'fb no';
+      $('fb1').textContent = '221 : ' + k + ' = ' + q + ' Rest ' + r + '  ✗ geht nicht auf';
+    }
+    $('ch1').appendChild(chip);
+    $('in1').value = '';
+    if (!solved1) $('in1').focus();
+  }
+  $('b1').onclick = try1;
+  $('in1').addEventListener('keydown', function (e) { if (e.key === 'Enter') try1(); });
+  $('r1').onclick = function () { reset1(); $('in1').focus(); };
+
+  // ---------- Stufe 2: schlauer knacken ----------
+  var N2 = 8633, cells2 = [], step2, res2, timer2 = null;
+  for (i = 2; i <= 101; i++) {
+    var cd = document.createElement('div');
+    cd.textContent = i; $('g2').appendChild(cd); cells2[i] = cd;
+  }
+  var MODES = [
+    { lbl: 'Alle Zahlen', q: 'Der Computer teilt 8633 der Reihe nach durch 2, 3, 4, 5 …',
+      btn: 'Los: alle Zahlen probieren', ok: function () { return true; } },
+    { lbl: 'Keine geraden', q: 'Muss man wirklich durch 4, 6, 8 … teilen?',
+      btn: 'Schlauer: keine geraden Zahlen (ausser 2)', ok: function (k) { return k === 2 || k % 2 === 1; } },
+    { lbl: 'Nur Primzahlen', q: 'Geht es noch schlauer? Muss man durch 9, 15, 21 … teilen?',
+      btn: 'Noch schlauer: nur Primzahlen', ok: isPrime }
+  ];
+  function show2() {
+    var b = $('b2');
+    if (step2 < 3) { $('q2').textContent = MODES[step2].q; b.textContent = MODES[step2].btn; b.hidden = false; b.disabled = false; }
+    else if (step2 === 3) { $('q2').textContent = 'Wie weit muss man höchstens suchen, bis man sicher einen Faktor findet?'; b.textContent = 'Auflösen'; b.hidden = false; b.disabled = false; }
+    else { $('q2').textContent = ''; b.hidden = true; }
+  }
+  function drawBars() {
+    var h = '';
+    res2.forEach(function (r) {
+      h += '<div class="bar"><span>' + r.lbl + '</span><span class="bt"><span style="width:' +
+        (r.n / res2[0].n * 100) + '%"></span></span><span class="bv">' + r.n + '</span></div>';
+    });
+    $('bars2').innerHTML = h;
+  }
+  function runMode(m) {
+    var mode = MODES[m], k = 1, cnt = 0, prev = null;
+    $('b2').disabled = true;
+    for (var x = 2; x <= 101; x++) cells2[x].className = mode.ok(x) ? '' : 'dim';
+    $('c2').textContent = '0';
+    (function step() {
+      do { k++; } while (k <= 101 && !mode.ok(k));
+      if (k > 101) return;
+      if (prev) prev.classList.remove('cur');
+      cnt++; $('c2').textContent = cnt;
+      var c = cells2[k];
+      if (N2 % k === 0) {
+        c.className = 'hit';
+        $('f2').textContent = 'Gefunden: 8633 = ' + k + ' × ' + (N2 / k);
+        res2.push({ lbl: mode.lbl, n: cnt }); drawBars();
+        step2 = m + 1; show2();
+        return;
+      }
+      c.className = 't cur'; prev = c;
+      timer2 = setTimeout(step, 70);
+    })();
+  }
+  $('b2').onclick = function () {
+    if (step2 < 3) { runMode(step2); return; }
+    if (step2 === 3) {
+      for (var k = 93; k <= 101; k++) cells2[k].classList.add('far');
+      $('rv2').innerHTML = 'Höchstens bis 92. Denn 93 × 93 = 8649 ist schon grösser als 8633. ' +
+        'Der kleinere Faktor muss also kleiner als 93 sein.<br>Diese Grenze nennt man die <span style="color:var(--gold)">Wurzel</span> aus 8633.';
+      $('rv2').classList.add('show');
+      step2 = 4; show2(); $('w2').hidden = false;
+    }
+  };
+  function reset2() {
+    clearTimeout(timer2); step2 = 0; res2 = [];
+    for (var k = 2; k <= 101; k++) cells2[k].className = '';
+    $('c2').textContent = '0'; $('f2').textContent = ''; $('bars2').innerHTML = '';
+    $('rv2').classList.remove('show'); $('w2').hidden = true;
+    show2();
+  }
+  $('r2').onclick = reset2;
+
+  // ---------- Stufe 3: mehr Stellen ----------
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function randPrime(a, b) {
+    if (a > b) return 0;
+    var x = randInt(a, b), k;
+    for (k = x; k <= b; k++) if (isPrime(k)) return k;
+    for (k = x - 1; k >= a; k--) if (isPrime(k)) return k;
+    return 0;
+  }
+  function gen(d) { // zwei ähnlich grosse Primzahlen, Produkt mit genau d Stellen
+    var lo = Math.pow(10, d - 1), hi = Math.pow(10, d) - 1;
+    for (var t = 0; t < 200; t++) {
+      var p = randPrime(Math.ceil(Math.sqrt(lo) * 1.05), Math.floor(Math.sqrt(hi) * 0.95));
+      if (!p) continue;
+      var q = randPrime(Math.max(p + 1, Math.ceil(lo / p)), Math.min(Math.floor(hi / p), 3 * p));
+      if (q) return { n: p * q, p: p, q: q };
+    }
+    return null;
+  }
+  function crack(n) {
+    var t0 = performance.now(), c = 0;
+    for (var k = 0; k < primes.length; k++) { c++; if (n % primes[k] === 0) break; }
+    return { count: c, ms: performance.now() - t0 };
+  }
+  var tb3 = $('tb3'), busy3 = false;
+  $('sd').oninput = function () { $('vd').textContent = this.value; };
+  $('b3').onclick = function () {
+    if (busy3) return;
+    var d = +$('sd').value, g = gen(d);
+    if (!g) return;
+    var r = crack(g.n), t0 = null, DUR = 1200;
+    busy3 = true; $('b3').disabled = true;
+    $('n3').innerHTML = fmt(g.n) + '<span class="fac">&nbsp;</span>';
+    requestAnimationFrame(function an(t) {
+      if (!t0) t0 = t;
+      var x = Math.min(1, (t - t0) / DUR), e = 1 - Math.pow(1 - x, 3);
+      $('c3').textContent = fmt(Math.round(r.count * e));
+      if (x < 1) { requestAnimationFrame(an); return; }
+      $('n3').innerHTML = fmt(g.n) + '<span class="fac">= ' + fmt(g.p) + ' × ' + fmt(g.q) + '</span>';
+      var tr = document.createElement('tr');
+      tr.className = 'new';
+      tr.innerHTML = '<td>' + d + '</td><td class="r">' + fmt(r.count) + '</td><td class="r">' +
+        (r.ms < 1 ? 'unter 1 ms' : Math.round(r.ms) + ' ms') + '</td><td class="r">' + fmtDur(r.count * 10) + '</td>';
+      tb3.insertBefore(tr, tb3.firstChild);
+      busy3 = false; $('b3').disabled = false;
+    });
+  };
+  function reset3() {
+    $('n3').innerHTML = ''; $('c3').textContent = '0'; tb3.innerHTML = '';
+    $('sd').value = 6; $('vd').textContent = '6';
+  }
+
+  // ---------- Stufe 4: die Wand (Hochrechnung) ----------
+  var D4 = [20, 30, 40, 50, 100, 600], idx4 = 0, tb4 = $('tb4');
+  $('b4').onclick = function () {
+    if (idx4 >= D4.length) return;
+    var d = D4[idx4++];
+    var LT = d / 2 - Math.log10(d / 2 * Math.LN10); // Anzahl Primzahlen bis zur Wurzel, als Zehnerlogarithmus
+    var LS = LT - 9;                                 // Sekunden bei 1 Milliarde Versuche pro Sekunde
+    var tries = LT < 15 ? 'etwa ' + words(Math.pow(10, LT)) : power(LT);
+    var time = LS < 15 ? fmtDur(Math.pow(10, LS)) : yearsText(LS - Math.log10(YEAR));
+    var tr = document.createElement('tr');
+    tr.className = 'new' + (d === 600 ? ' hl' : '');
+    tr.innerHTML = '<td>' + d + (d === 600 ? '<small>So gross sind die Zahlen bei sicheren Internetseiten</small>' : '') +
+      '</td><td class="r">' + tries + '</td><td class="r">' + time + '</td>';
+    tb4.appendChild(tr);
+    if (d === 100) $('n4').hidden = false;
+    if (idx4 >= D4.length) { $('rv4').classList.add('show'); $('b4').hidden = true; $('w4').hidden = false; }
+  };
+  function reset4() {
+    idx4 = 0; tb4.innerHTML = ''; $('n4').hidden = true;
+    $('rv4').classList.remove('show'); $('b4').hidden = false; $('w4').hidden = true;
+  }
+
+  // ---------- Schluss: Multiplizieren ist leicht ----------
+  $('b5').onclick = function () { $('rv5').classList.add('show'); $('b5').hidden = true; $('demo').hidden = false; };
+  $('b5b').onclick = function () {
+    if (typeof BigInt === 'undefined') { $('out5').innerHTML = '<p class="note">Dieser Browser kann so grosse Zahlen nicht rechnen.</p>'; return; }
+    function rnd(n) { var s = String(1 + Math.floor(Math.random() * 9)); for (var k = 1; k < n; k++) s += Math.floor(Math.random() * 10); return s; }
+    var a = rnd(300), b = rnd(300);
+    var t0 = performance.now(), c = (BigInt(a) * BigInt(b)).toString(), ms = performance.now() - t0;
+    $('out5').innerHTML =
+      '<p class="lbl">Zahl A (300 Stellen)</p><div class="huge">' + a + '</div>' +
+      '<p class="lbl">Zahl B (300 Stellen)</p><div class="huge">' + b + '</div>' +
+      '<p class="lbl">A × B (' + c.length + ' Stellen)</p><div class="huge" style="color:var(--gold)">' + c + '</div>' +
+      '<p class="lead">Der Computer brauchte dafür: <strong>' + (ms < 1 ? 'unter 1 Millisekunde' : Math.round(ms) + ' Millisekunden') + '</strong></p>' +
+      '<p class="reveal show">Multiplizieren: sofort. Zerlegen: mehr als 10<sup>280</sup> Jahre.<br>Diese Einbahnstrasse schützt eure Daten im Internet.</p>';
+  };
+  function reset5() { $('rv5').classList.remove('show'); $('b5').hidden = false; $('demo').hidden = true; $('out5').innerHTML = ''; }
+
+  // ---------- Start ----------
+  reset1(); reset2(); reset3(); reset4(); reset5(); go(0);
+})();
+</script>
+</body>
+</html>

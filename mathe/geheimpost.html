@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geheimpost</title>
+<meta name="claude:search" content="Mini-RSA-Werkstatt für den Matheunterricht: Rechnen auf einer 33er-Uhr, eigenen Schlüssel aus zwei Primzahlen erzeugen, Nachrichten verschlüsseln und entschlüsseln. Zeigt jeden Rechenschritt und wie ein kleiner Schlüssel geknackt wird. Dunkles Design mit Gold.">
+<style>
+  :root {
+    --bg: #0d1526; --panel: #131e35; --cell: #1a2742; --gold: #ffc94a;
+    --text: #e8eefc; --muted: #8a9bbd; --line: #26355a; --red: #ff8a8a; --green: #7fe0a8;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { font-size: clamp(15px, 2.4vh, 30px); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  body { display: flex; flex-direction: column; }
+
+  header { display: flex; align-items: center; gap: 1em; padding: .55em 1.2em;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 1.1em; white-space: nowrap; }
+  .dots { display: flex; gap: .45em; margin: 0 auto; }
+  .dots button { min-height: 2.2em; padding: 0 .9em; border-radius: 1.1em; font-size: .85em; }
+  .dots button.on { background: var(--gold); color: #1a1300; border-color: var(--gold); }
+
+  main { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 3vh 4vw 4vh; }
+  .page { display: none; width: 100%; max-width: 1300px; }
+  .page.on { display: block; animation: fade .4s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  button { font: inherit; font-weight: 600; color: var(--text); background: #22325a;
+    border: 1px solid #34477a; border-radius: .55em; min-height: 2.5em; padding: 0 1.1em; cursor: pointer; }
+  button:hover { background: #2a3d6b; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  button.main { background: var(--gold); color: #1a1300; border-color: var(--gold); }
+  button.main:hover { background: #ffd56e; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.icon { width: 2.5em; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  button svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+  button.small { min-height: 2em; font-size: .85em; padding: 0 .8em; }
+
+  .kicker { color: var(--muted); font-size: .9em; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .5em; }
+  .headline { font-size: 2em; line-height: 1.2; margin: 0 0 .5em; font-weight: 700; }
+  .headline em { font-style: normal; color: var(--gold); }
+  .lead { font-size: 1.15em; line-height: 1.45; margin: 0 0 .6em; }
+  .ask { font-size: 1.2em; font-weight: 700; color: var(--gold); line-height: 1.3; margin: 0 0 .8em; }
+  .note { color: var(--muted); font-size: .85em; margin: .5em 0 0; line-height: 1.4; }
+  .nav { display: flex; gap: .6em; margin-top: 1.4em; flex-wrap: wrap; }
+  .row { display: flex; gap: .7em; align-items: center; flex-wrap: wrap; margin: .4em 0; }
+  .split { display: flex; gap: 2.5em; align-items: flex-start; }
+  .split > .side { flex: 1; min-width: 0; }
+
+  input[type=number], input[type=text] { font: inherit; font-size: 1.3em; padding: .15em .45em; background: var(--cell);
+    color: var(--text); border: 2px solid #34477a; border-radius: .4em; }
+  input[type=number] { width: 4.5em; }
+  input[type=text] { width: 14em; max-width: 100%; }
+  input:focus { outline: none; border-color: var(--gold); }
+  label.l { font-size: 1.05em; color: var(--muted); min-width: 11em; }
+
+  .msg { font-size: 1.05em; min-height: 1.5em; margin: .4em 0; color: var(--red); }
+
+  /* Uhr */
+  #clock { width: min(58vh, 520px); height: min(58vh, 520px); flex: 0 0 auto; }
+  .clocktxt { font-size: 1.4em; font-variant-numeric: tabular-nums; margin: .3em 0; }
+  .clocktxt b { color: var(--gold); }
+  .chips { display: flex; flex-wrap: wrap; gap: .4em; }
+
+  /* Schlüssel */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; margin: .8em 0 1em; }
+  .card { background: var(--panel); border: 2px solid var(--line); border-radius: .8em; padding: .8em 1em; }
+  .card .t { font-size: .85em; color: var(--muted); margin: 0 0 .2em; }
+  .card .v { font-size: 2.6em; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .card .tag { display: inline-block; font-size: .75em; font-weight: 700; padding: .1em .6em; border-radius: 1em; margin-top: .4em; }
+  .card.secret { border-color: rgba(255,138,138,.5); }
+  .card.secret .v { color: var(--red); }
+  .card.secret .tag { background: rgba(255,138,138,.15); color: var(--red); }
+  .card.public { border-color: var(--gold); }
+  .card.public .v { color: var(--gold); }
+  .card.public .tag { background: rgba(255,201,74,.15); color: var(--gold); }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: .6em; padding: .5em .9em; margin-top: 1em; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { line-height: 1.5; margin: .5em 0; }
+
+  /* Tabellen */
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: .8em; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: .8em; padding: 0 .5em .4em; }
+  td { padding: .35em .5em; border-top: 1px solid var(--line); font-size: 1.05em; }
+  td.r, th.r { text-align: right; }
+  td.g { color: var(--gold); font-weight: 700; }
+  td .s { color: var(--muted); font-size: .8em; }
+
+  .result { font-size: 2.2em; font-weight: 800; color: var(--gold); letter-spacing: .04em; margin: .3em 0;
+    font-variant-numeric: tabular-nums; word-break: break-word; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: .6em; padding: .7em 1em; margin: .8em 0; line-height: 1.5; }
+  .chain { display: flex; flex-wrap: wrap; gap: .25em .35em; align-items: center; font-variant-numeric: tabular-nums; margin-top: .3em; }
+  .chain span { background: var(--cell); border-radius: .3em; padding: .05em .4em; }
+  .chain span.end { background: var(--gold); color: #1a1300; font-weight: 700; }
+  .chain i { color: var(--muted); font-style: normal; font-size: .8em; }
+
+  .steps p { font-size: 1.2em; line-height: 1.45; border-left: 4px solid var(--line); padding-left: .8em; margin: 0 0 .7em; display: none; }
+  .steps p.show { display: block; animation: fade .5s; }
+  .steps p.big { border-left-color: var(--gold); font-weight: 700; color: var(--gold); }
+
+  @media (orientation: portrait), (max-width: 860px) {
+    .split { flex-direction: column; }
+    .cards { grid-template-columns: 1fr; }
+    header h1 { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Geheimpost</h1>
+  <nav class="dots" id="dots"></nav>
+  <button class="icon" id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+</header>
+
+<main id="main">
+
+  <!-- 1 Uhr -->
+  <section class="page on" data-name="Die Uhr">
+    <p class="kicker">Schritt 1 · Die Uhr</p>
+    <p class="headline">Rechnen auf der Uhr</p>
+    <div class="split">
+      <svg id="clock" viewBox="0 0 400 400"></svg>
+      <div class="side">
+        <p class="lead">Auf einer normalen Uhr ist 15 Uhr dasselbe wie 3 Uhr. Nach 12 fängt man wieder vorne an.</p>
+        <p class="lead">Wir nehmen eine Uhr mit <strong style="color:var(--gold)">33 Stunden</strong> (0 bis 32). Wo landet eine Zahl, wenn man so weit zählt?</p>
+        <div class="row">
+          <input type="number" id="cin" min="0" max="99999" value="64">
+          <button class="main" id="cgo">Auf die Uhr</button>
+        </div>
+        <div class="chips">
+          <button class="small" data-c="40">40</button>
+          <button class="small" data-c="64">64</button>
+          <button class="small" data-c="100">100</button>
+          <button class="small" data-c="961">961</button>
+        </div>
+        <p class="clocktxt" id="ccount">&nbsp;</p>
+        <p class="clocktxt" id="cres">&nbsp;</p>
+        <p class="note">Das ist dasselbe wie der Rest beim Teilen durch 33.</p>
+      </div>
+    </div>
+    <div class="nav"><button class="main next">Weiter</button></div>
+  </section>
+
+  <!-- 2 Schlüssel -->
+  <section class="page" data-name="Dein Schlüssel">
+    <p class="kicker">Schritt 2 · Dein Schlüssel</p>
+    <p class="headline">Das ist dein Schlüssel</p>
+    <div class="cards">
+      <div class="card secret"><p class="t">Deine zwei Primzahlen</p><div class="v" id="kpq"></div><span class="tag">geheim</span></div>
+      <div class="card public"><p class="t">Dein Schloss (Primzahl × Primzahl)</p><div class="v" id="kn"></div><span class="tag">öffentlich: sag es weiter</span></div>
+      <div class="card secret"><p class="t">Deine Geheimzahl</p><div class="v" id="kd"></div><span class="tag">geheim</span></div>
+    </div>
+    <p class="lead">Wer dir schreiben will, braucht nur dein <strong style="color:var(--gold)">Schloss</strong>. Lesen kann die Nachricht nur, wer die <strong style="color:var(--red)">Geheimzahl</strong> kennt, also nur du.</p>
+    <div class="row"><button id="knew">Andere Primzahlen</button></div>
+    <p class="note">Wechsle die Primzahlen nicht mehr, sobald du dein Schloss weitergegeben hast. Sonst kannst du die Nachrichten nicht mehr lesen.</p>
+    <details>
+      <summary>Wie entsteht die Geheimzahl?</summary>
+      <div id="kexp"></div>
+    </details>
+    <div class="nav"><button class="main next">Weiter</button></div>
+  </section>
+
+  <!-- 3 Verschlüsseln -->
+  <section class="page" data-name="Verschlüsseln">
+    <p class="kicker">Schritt 3 · Verschlüsseln</p>
+    <p class="headline">Schreib jemandem eine Geheimbotschaft</p>
+    <div class="row">
+      <label class="l" for="eN">Schloss der anderen Person:</label>
+      <input type="number" id="eN">
+      <button class="small" id="eMine">Mein eigenes Schloss nehmen</button>
+    </div>
+    <div class="row">
+      <label class="l" for="eTxt">Deine Nachricht:</label>
+      <input type="text" id="eTxt" maxlength="24" placeholder="z. B. HALLO" autocomplete="off">
+      <button class="main" id="eGo">Verschlüsseln</button>
+    </div>
+    <p class="msg" id="eMsg"></p>
+    <div id="eOut" hidden>
+      <div class="box" id="eFirst"></div>
+      <table>
+        <thead><tr><th>Buchstabe</th><th class="r">Zahl</th><th class="r">hoch 3</th><th class="r" id="eTh">auf der Uhr</th></tr></thead>
+        <tbody id="eTb"></tbody>
+      </table>
+      <p class="lead" style="margin-top:1em">Deine Geheimbotschaft:</p>
+      <div class="result" id="eRes"></div>
+      <div class="row"><button class="small" id="eCopy">Kopieren</button><span class="note" id="eCopied"></span></div>
+      <p class="note">Schick diese Zahlen der anderen Person, zum Beispiel über Teams oder auf einem Zettel.</p>
+    </div>
+    <div class="nav"><button class="main next">Weiter</button></div>
+  </section>
+
+  <!-- 4 Entschlüsseln -->
+  <section class="page" data-name="Entschlüsseln">
+    <p class="kicker">Schritt 4 · Entschlüsseln</p>
+    <p class="headline">Lies deine Geheimpost</p>
+    <p class="lead" id="dKey"></p>
+    <div class="row">
+      <label class="l" for="dIn">Geheimbotschaft:</label>
+      <input type="text" id="dIn" style="width:18em" placeholder="z. B. 17 32 6" autocomplete="off">
+      <button class="main" id="dGo">Entschlüsseln</button>
+    </div>
+    <p class="msg" id="dMsg"></p>
+    <div id="dOut" hidden>
+      <div class="box" id="dFirst"></div>
+      <table>
+        <thead><tr><th>Geheimzahl</th><th class="r" id="dTh">hoch … auf der Uhr</th><th class="r">Buchstabe</th></tr></thead>
+        <tbody id="dTb"></tbody>
+      </table>
+      <p class="lead" style="margin-top:1em">Die Nachricht lautet:</p>
+      <div class="result" id="dRes"></div>
+    </div>
+    <div class="nav"><button class="main next">Weiter</button></div>
+  </section>
+
+  <!-- 5 Knacken -->
+  <section class="page" data-name="Knacken?">
+    <p class="kicker">Schritt 5 · Ist das sicher?</p>
+    <p class="headline">Eve lauscht mit</p>
+    <p class="lead" id="xLead"></p>
+    <button class="main" id="xGo">Eve versucht es</button>
+    <div class="steps" id="xSteps" style="margin-top:1em"></div>
+    <div class="nav"><button id="xAgain" hidden>Nochmals</button></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var E = 3; // Verschlüsselungs-Hochzahl, für alle gleich
+
+  // ---------- Hilfen ----------
+  function isPrime(n) { if (n < 2) return false; for (var k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; }
+  function chainPow(c, exp, n) { // Zwischenschritte: c, c*c auf der Uhr, ...
+    var x = c % n, out = [x];
+    for (var k = 2; k <= exp; k++) { x = (x * c) % n; out.push(x); }
+    return out;
+  }
+  function toNums(txt) { // Text -> Zahlen (A=1 … Z=26, Leerzeichen=27)
+    var t = txt.toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/ß/g, 'SS');
+    var out = [];
+    for (var k = 0; k < t.length; k++) {
+      var ch = t[k];
+      if (ch >= 'A' && ch <= 'Z') out.push({ ch: ch, m: ch.charCodeAt(0) - 64 });
+      else if (ch === ' ' && out.length && out[out.length - 1].m !== 27) out.push({ ch: ' ', m: 27 });
+    }
+    while (out.length && out[out.length - 1].m === 27) out.pop();
+    return out;
+  }
+  function letter(m) { return m >= 1 && m <= 26 ? String.fromCharCode(64 + m) : (m === 27 ? ' ' : '?'); }
+  function letterCell(m) { return m === 27 ? '<span class="s">(Leerzeichen)</span>' : letter(m); }
+  function chainHtml(list, base) {
+    var h = '';
+    list.forEach(function (v, k) {
+      if (k > 0) h += '<i>· ' + base + ' →</i>';
+      h += '<span' + (k === list.length - 1 ? ' class="end"' : '') + '>' + v + '</span>';
+    });
+    return '<div class="chain">' + h + '</div>';
+  }
+
+  // ---------- Schlüssel ----------
+  var KEYS = [];
+  [3, 5, 11, 17, 23, 29].forEach(function (p, a, arr) {
+    arr.forEach(function (q) {
+      if (q > p && p * q >= 33 && p * q <= 200) KEYS.push([p, q]);
+    });
+  });
+  var NS = KEYS.map(function (k) { return k[0] * k[1]; });
+  var key = null;
+  function makeKey(p, q) {
+    var n = p * q, phi = (p - 1) * (q - 1), d = 1;
+    while ((E * d) % phi !== 1) d++;
+    return { p: p, q: q, n: n, phi: phi, d: d };
+  }
+  function setKey(pq) {
+    key = makeKey(pq[0], pq[1]);
+    try { localStorage.setItem('geheimpost-key', pq.join(',')); } catch (e) {}
+    showKey();
+  }
+  function randomKey() {
+    var pick;
+    do { pick = KEYS[Math.floor(Math.random() * KEYS.length)]; }
+    while (KEYS.length > 1 && key && pick[0] === key.p && pick[1] === key.q);
+    setKey(pick);
+  }
+  function showKey() {
+    $('kpq').textContent = key.p + ' und ' + key.q;
+    $('kn').textContent = key.n;
+    $('kd').textContent = key.d;
+    var k = (E * key.d - 1) / key.phi;
+    $('kexp').innerHTML =
+      '<p>1. Rechne mit deinen Primzahlen: (' + key.p + ' − 1) · (' + key.q + ' − 1) = <strong>' + key.phi + '</strong></p>' +
+      '<p>2. Suche eine Zahl, die mal 3 genau eins mehr ergibt als ' + key.phi + (k > 1 ? ' (oder als ' + k + ' · ' + key.phi + ')' : '') + ':<br>' +
+      '3 · <strong style="color:var(--red)">' + key.d + '</strong> = ' + (E * key.d) + ' = ' + (k > 1 ? k + ' · ' : '') + key.phi + ' + 1</p>' +
+      '<p>Das geht nur, wenn man die beiden Primzahlen kennt. Wer nur das Schloss ' + key.n + ' sieht, muss es zuerst zerlegen.</p>';
+    $('dKey').innerHTML = 'Dein Schloss: <strong style="color:var(--gold)">' + key.n + '</strong> · Deine Geheimzahl: <strong style="color:var(--red)">' + key.d + '</strong>';
+    $('dTh').textContent = 'hoch ' + key.d + ' auf der ' + key.n + 'er-Uhr';
+    $('xLead').innerHTML = 'Eve kennt dein Schloss <strong style="color:var(--gold)">' + key.n + '</strong>, denn das ist ja öffentlich. Kann sie damit deine Geheimzahl herausfinden?';
+    resetX();
+  }
+  $('knew').onclick = randomKey;
+  (function initKey() {
+    var s = null;
+    try { s = localStorage.getItem('geheimpost-key'); } catch (e) {}
+    if (s) {
+      var pq = s.split(',').map(Number);
+      for (var k = 0; k < KEYS.length; k++) if (KEYS[k][0] === pq[0] && KEYS[k][1] === pq[1]) { setKey(KEYS[k]); return; }
+    }
+    randomKey();
+  })();
+
+  // ---------- Navigation ----------
+  var pages = document.querySelectorAll('.page'), cur = 0, dots = $('dots');
+  for (var i = 0; i < pages.length; i++) {
+    var b = document.createElement('button');
+    b.textContent = (i + 1) + ' ' + pages[i].dataset.name; b.dataset.p = i;
+    dots.appendChild(b);
+  }
+  function go(k) {
+    cur = k;
+    for (var q = 0; q < pages.length; q++) {
+      pages[q].classList.toggle('on', q === k);
+      dots.children[q].classList.toggle('on', q === k);
+    }
+    $('main').scrollTop = 0;
+  }
+  dots.onclick = function (e) { if (e.target.dataset.p !== undefined) go(+e.target.dataset.p); };
+  $('main').addEventListener('click', function (e) {
+    if (e.target.classList.contains('next')) go(Math.min(cur + 1, pages.length - 1));
+  });
+  $('full').onclick = function () {
+    if (!document.fullscreenElement) { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+    else if (document.exitFullscreen) document.exitFullscreen();
+  };
+
+  // ---------- 1 Uhr ----------
+  var CN = 33, svg = $('clock'), CX = 200, CY = 200, R = 170;
+  (function buildClock() {
+    var h = '<circle cx="200" cy="200" r="' + R + '" fill="#131e35" stroke="#26355a" stroke-width="3"/>';
+    for (var k = 0; k < CN; k++) {
+      var a = k / CN * 2 * Math.PI - Math.PI / 2;
+      var x1 = CX + Math.cos(a) * (R - 4), y1 = CY + Math.sin(a) * (R - 4);
+      var x2 = CX + Math.cos(a) * (R - 14), y2 = CY + Math.sin(a) * (R - 14);
+      var tx = CX + Math.cos(a) * (R - 32), ty = CY + Math.sin(a) * (R - 32);
+      h += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#8a9bbd" stroke-width="2"/>';
+      h += '<text id="cl' + k + '" x="' + tx + '" y="' + ty + '" fill="#8a9bbd" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, system-ui, sans-serif">' + k + '</text>';
+    }
+    h += '<line id="hand" x1="200" y1="200" x2="200" y2="70" stroke="#ffc94a" stroke-width="6" stroke-linecap="round"/>';
+    h += '<circle cx="200" cy="200" r="10" fill="#ffc94a"/>';
+    svg.innerHTML = h;
+  })();
+  var hand = $('hand'), lastLbl = null, clockAnim = null;
+  function setHand(v) {
+    var a = (v % CN) / CN * 2 * Math.PI - Math.PI / 2;
+    hand.setAttribute('x2', CX + Math.cos(a) * (R - 55));
+    hand.setAttribute('y2', CY + Math.sin(a) * (R - 55));
+  }
+  function mark(k) {
+    if (lastLbl) { lastLbl.setAttribute('fill', '#8a9bbd'); lastLbl.setAttribute('font-size', '15'); }
+    lastLbl = k === null ? null : $('cl' + k);
+    if (lastLbl) { lastLbl.setAttribute('fill', '#ffc94a'); lastLbl.setAttribute('font-size', '24'); }
+  }
+  function runClock(v) {
+    cancelAnimationFrame(clockAnim); mark(null);
+    $('cres').innerHTML = '&nbsp;';
+    var dur = Math.min(3000, 500 + v * 30), t0 = null;
+    clockAnim = requestAnimationFrame(function an(t) {
+      if (!t0) t0 = t;
+      var x = Math.min(1, (t - t0) / dur), e = x < 1 ? 1 - Math.pow(1 - x, 2) : 1, c = v * e;
+      setHand(c);
+      $('ccount').innerHTML = 'Gezählt: <b>' + Math.floor(c) + '</b> · Runden: <b>' + Math.floor(c / CN) + '</b>';
+      if (x < 1) { clockAnim = requestAnimationFrame(an); return; }
+      var r = v % CN, q = Math.floor(v / CN);
+      mark(r);
+      $('cres').innerHTML = v + ' : 33 = ' + q + ' Rest ' + r + ' → <b>' + v + ' landet auf ' + r + '</b>';
+    });
+  }
+  function clockGo() {
+    var v = +$('cin').value;
+    if (!(v >= 0) || v !== Math.floor(v)) { $('cres').textContent = 'Gib eine ganze Zahl ein.'; return; }
+    runClock(Math.min(v, 99999));
+  }
+  $('cgo').onclick = clockGo;
+  $('cin').addEventListener('keydown', function (e) { if (e.key === 'Enter') clockGo(); });
+  document.querySelectorAll('[data-c]').forEach(function (b) {
+    b.onclick = function () { $('cin').value = b.dataset.c; runClock(+b.dataset.c); };
+  });
+  setHand(0);
+
+  // ---------- 3 Verschlüsseln ----------
+  var eCode = '';
+  $('eMine').onclick = function () { $('eN').value = key.n; };
+  function encrypt() {
+    var n = +$('eN').value, msg = $('eMsg');
+    msg.textContent = '';
+    if (!$('eN').value) { msg.textContent = 'Gib zuerst das Schloss der anderen Person ein.'; return; }
+    if (NS.indexOf(n) < 0) { msg.textContent = n + ' ist kein Schloss aus diesem Tool. Frag nochmals nach.'; return; }
+    var nums = toNums($('eTxt').value);
+    if (!nums.length) { msg.textContent = 'Schreib eine Nachricht mit Buchstaben.'; return; }
+    var rows = '', code = [];
+    nums.forEach(function (o) {
+      var cube = o.m * o.m * o.m, c = cube % n;
+      code.push(c);
+      rows += '<tr><td>' + (o.m === 27 ? '<span class="s">(Leerzeichen)</span>' : o.ch) + '</td><td class="r">' + o.m +
+        '</td><td class="r">' + cube + '</td><td class="r g">' + c + '</td></tr>';
+    });
+    var f = nums[0], fc = f.m * f.m * f.m;
+    $('eFirst').innerHTML = 'So geht es beim ersten Buchstaben: <strong>' + f.ch + '</strong> ist die Zahl <strong>' + f.m + '</strong>.<br>' +
+      f.m + ' hoch 3: ' + f.m + ' · ' + f.m + ' · ' + f.m + ' = ' + fc + '. Auf der ' + n + 'er-Uhr landet ' + fc + ' auf <strong style="color:var(--gold)">' + (fc % n) + '</strong>' +
+      '<span class="note"> (' + fc + ' : ' + n + ' = ' + Math.floor(fc / n) + ' Rest ' + (fc % n) + ')</span>';
+    $('eTh').textContent = 'auf der ' + n + 'er-Uhr';
+    $('eTb').innerHTML = rows;
+    eCode = code.join(' ');
+    $('eRes').textContent = eCode;
+    $('eCopied').textContent = '';
+    $('eOut').hidden = false;
+  }
+  $('eGo').onclick = encrypt;
+  $('eTxt').addEventListener('keydown', function (e) { if (e.key === 'Enter') encrypt(); });
+  $('eCopy').onclick = function () {
+    function done() { $('eCopied').textContent = 'Kopiert.'; }
+    try {
+      navigator.clipboard.writeText(eCode).then(done, fallback);
+    } catch (e) { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = eCode; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { $('eCopied').textContent = 'Bitte von Hand abschreiben.'; }
+      document.body.removeChild(ta);
+    }
+  };
+
+  // ---------- 4 Entschlüsseln ----------
+  function decrypt() {
+    var msg = $('dMsg'), raw = $('dIn').value.trim();
+    msg.textContent = '';
+    if (!raw) { msg.textContent = 'Gib die Zahlen der Geheimbotschaft ein.'; return; }
+    var parts = raw.split(/[^0-9]+/).filter(function (s) { return s !== ''; }).map(Number);
+    if (!parts.length) { msg.textContent = 'Gib die Zahlen der Geheimbotschaft ein.'; return; }
+    for (var k = 0; k < parts.length; k++) {
+      if (parts[k] >= key.n) { msg.textContent = 'Die Zahl ' + parts[k] + ' ist zu gross für dein Schloss ' + key.n + '. Wurde wirklich mit deinem Schloss verschlüsselt?'; return; }
+    }
+    var rows = '', text = '';
+    parts.forEach(function (c) {
+      var ch = chainPow(c, key.d, key.n), m = ch[ch.length - 1];
+      text += letter(m);
+      rows += '<tr><td>' + c + '</td><td class="r">' + m + '</td><td class="r g">' + letterCell(m) + '</td></tr>';
+    });
+    var c0 = parts[0], ch0 = chainPow(c0, key.d, key.n);
+    $('dFirst').innerHTML = 'So geht es bei der ersten Zahl: <strong>' + c0 + '</strong> wird ' + key.d + '-mal mit sich selbst multipliziert ' +
+      '(deine Geheimzahl ist ' + key.d + '). Nach jedem Mal kommt das Ergebnis auf die ' + key.n + 'er-Uhr, damit die Zahlen klein bleiben:' +
+      chainHtml(ch0, c0) +
+      '<p style="margin:.5em 0 0">Ergebnis: <strong style="color:var(--gold)">' + ch0[ch0.length - 1] + '</strong> → Buchstabe <strong style="color:var(--gold)">' +
+      (letter(ch0[ch0.length - 1]) === ' ' ? '(Leerzeichen)' : letter(ch0[ch0.length - 1])) + '</strong></p>';
+    $('dTb').innerHTML = rows;
+    $('dRes').textContent = text;
+    $('dOut').hidden = false;
+    if (text.indexOf('?') >= 0) msg.textContent = 'Einige Zahlen ergeben keinen Buchstaben. Vielleicht wurde mit einem anderen Schloss verschlüsselt?';
+  }
+  $('dGo').onclick = decrypt;
+  $('dIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') decrypt(); });
+
+  // ---------- 5 Knacken ----------
+  var xIdx = 0, xList = [];
+  function resetX() {
+    xIdx = 0; $('xSteps').innerHTML = ''; $('xGo').hidden = false; $('xGo').textContent = 'Eve versucht es'; $('xAgain').hidden = true;
+    var lines = [], n = key.n, k;
+    for (k = 2; k < key.p; k++) lines.push(n + ' : ' + k + ' geht nicht auf.');
+    lines.push(n + ' : ' + key.p + ' = ' + key.q + '  ✓ Geht auf! Eve kennt jetzt deine Primzahlen ' + key.p + ' und ' + key.q + '.');
+    lines.push('Sie rechnet wie du: (' + key.p + ' − 1) · (' + key.q + ' − 1) = ' + key.phi + ', und dann 3 · ' + key.d + ' = ' + (E * key.d) + '.');
+    lines.push('Geknackt! Eve kennt deine Geheimzahl ' + key.d + ' und kann alles lesen.');
+    lines.push('Bei kleinen Zahlen geht das sofort. Darum nimmt man im Internet Primzahlen mit etwa 300 Stellen. Das Schloss hat dann rund 600 Stellen, und niemand kann es zerlegen.');
+    var h = '';
+    lines.forEach(function (t, j) { h += '<p' + (j >= lines.length - 2 ? ' class="big"' : '') + '>' + t + '</p>'; });
+    $('xSteps').innerHTML = h;
+    xList = $('xSteps').children;
+  }
+  $('xGo').onclick = function () {
+    if (xIdx < xList.length) xList[xIdx++].classList.add('show');
+    $('xGo').textContent = 'Weiter';
+    if (xIdx >= xList.length) { $('xGo').hidden = true; $('xAgain').hidden = false; }
+  };
+  $('xAgain').onclick = resetX;
+  resetX();
+})();
+</script>
+</body>
+</html>
