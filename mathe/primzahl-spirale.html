@@ -98,6 +98,9 @@
   #mini { display: block; flex: 0 0 auto; width: min(52vh, 520px, 46vw); height: min(52vh, 520px, 46vw); margin: .3em 0; }
   .grid50 button.col { outline: 3px solid rgba(255,201,74,.45); outline-offset: -3px; }
   .note { color: var(--muted); font-size: .85em; margin: .4em 0 0; min-height: 1.3em; }
+  .rh { border: 2px solid var(--gold); border-radius: .5em; padding: .7em 1em; margin: .9em 0 1em; background: rgba(255,201,74,.06); }
+  .rh-t { margin: 0 0 .3em; font-weight: 700; color: var(--gold); font-size: 1.05em; }
+  .rh-b { margin: 0; font-size: 1.15em; line-height: 1.4; }
   .split { display: flex; gap: 2em; align-items: flex-start; }
   .split > .side { flex: 1; min-width: 0; padding-top: .4em; }
   .defbox { border-left: 4px solid var(--line); padding-left: .8em; font-size: 1em; line-height: 1.4; margin: 0 0 1.2em; }
@@ -191,6 +194,10 @@
   <div class="page" data-p="2">
     <p class="big-q">Aber welche Zahlen in diesen zwei Spalten sind Primzahlen?</p>
     <p class="lead">25, 35, 49 und 55 stehen auch dort und sind keine Primzahlen. Eine einfache Regel, welche Zahl die nächste Primzahl ist, hat bis heute niemand gefunden.</p>
+    <div class="rh">
+      <p class="rh-t">Die Riemannsche Vermutung (1859)</p>
+      <p class="rh-b">Wo die nächste Primzahl kommt, kann man nicht vorhersagen. Aber Riemann vermutete: Je weiter man zählt, desto seltener werden die Primzahlen, und zwar auf eine ganz regelmässige Art, ohne grosse Ausreisser.</p>
+    </div>
     <p class="lead">Vielleicht sieht man mehr, wenn man die Zahlen anders anordnet.</p>
     <div class="inav"><button class="main" data-go="3">Weiter</button></div>
   </div>
@@ -216,7 +223,7 @@
     <h2>Ein 167 Jahre altes Rätsel</h2>
     <p class="step">Die Linien in der Spirale entdeckte Stanisław Ulam 1963 zufällig, als er während eines langweiligen Vortrags Zahlen auf ein Blatt kritzelte.</p>
     <p class="step">Bernhard Riemann stellte sich schon 1859 eine andere Frage: Wie viele Primzahlen gibt es bis zu einer bestimmten Zahl? Schaut in die Tabelle: Sie werden immer seltener.</p>
-    <p class="step">Riemann vermutete: Die Primzahlen werden auf eine ganz regelmässige Art seltener, ohne grosse Ausreisser.</p>
+    <p class="step">Seine Vermutung: Die Primzahlen werden auf eine ganz regelmässige Art seltener, ohne grosse Ausreisser.</p>
     <p class="step">Niemand konnte das beweisen. Es gilt als das berühmteste ungelöste Problem der Mathematik. Wer es löst, erhält 1 Million Dollar.</p>
     <p class="step">Am 20. November 2026 veröffentlichte der Mathematiker Levent Alpöge einen Beweis, gefunden zusammen mit einer KI. Ein Prüfprogramm hat jeden Schritt akzeptiert. Fachleute versuchen jetzt, den Beweis zu verstehen.</p>
     <p class="step q">Ist etwas bewiesen, wenn nur ein Computer es überprüfen kann?</p>
@@ -511,9 +518,11 @@
     if (stepIdx >= steps.length - 1) bNext.style.visibility = 'hidden';
   }
   function closeStory() { overlay.classList.remove('on'); }
-  document.getElementById('bStory').onclick = openStory;
+  document.getElementById('bStory').onclick = function () { nav({ v: 'story' }); };
   bNext.onclick = nextStep;
-  document.getElementById('bClose').onclick = closeStory;
+  document.getElementById('bClose').onclick = function () {
+    if (history.state && history.state.v === 'story') history.back(); else closeStory();
+  };
 
   // ---------- Einstieg ----------
   var intro = document.getElementById('intro');
@@ -605,7 +614,7 @@
 
   intro.addEventListener('click', function (e) {
     var g = e.target.getAttribute && e.target.getAttribute('data-go');
-    if (g !== null && g !== undefined) { goPage(+g); if (+g === 3) playMini(); }
+    if (g !== null && g !== undefined) nav({ v: 'intro', p: +g });
   });
   function closeIntro() {
     clearTimeout(miniT);
@@ -620,9 +629,31 @@
   }
   function openIntro() {
     setPlaying(false); resetGrid(); clearTimeout(miniT);
-    goPage(0); intro.classList.add('on');
+    nav({ v: 'intro', p: 0 });
   }
-  document.getElementById('bGo').onclick = closeIntro;
+
+  // ---------- Browser-Zurück ----------
+  var curPage = 0;
+  function render(st) {
+    clearTimeout(miniT);
+    if (st.v === 'intro') {
+      overlay.classList.remove('on');
+      if (!intro.classList.contains('on')) { setPlaying(false); intro.classList.add('on'); }
+      goPage(st.p); curPage = st.p;
+      if (st.p === 3) playMini();
+    } else if (st.v === 'story') {
+      if (intro.classList.contains('on')) closeIntro();
+      openStory();
+    } else {
+      overlay.classList.remove('on');
+      if (intro.classList.contains('on')) closeIntro();
+    }
+  }
+  function nav(st) { history.pushState(st, ''); render(st); }
+  window.addEventListener('popstate', function (e) { render(e.state || { v: 'intro', p: 0 }); });
+  history.replaceState({ v: 'intro', p: 0 }, '');
+
+  document.getElementById('bGo').onclick = function () { nav({ v: 'main' }); };
   document.getElementById('bIntro').onclick = openIntro;
 
   document.addEventListener('keydown', function (e) {
@@ -631,7 +662,7 @@
       return;
     }
     if (overlay.classList.contains('on')) {
-      if (e.key === 'Escape') closeStory();
+      if (e.key === 'Escape') document.getElementById('bClose').click();
       else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); nextStep(); }
       return;
     }
@@ -640,7 +671,7 @@
     else if (e.key === '+' || e.key === '=') zoomBy(5);
     else if (e.key === '-') zoomBy(-5);
     else if (e.key === 'f' || e.key === 'F') toggleFull();
-    else if (e.key === 'r' || e.key === 'R') openStory();
+    else if (e.key === 'r' || e.key === 'R') document.getElementById('bStory').click();
     else if (e.key === 'l' || e.key === 'L') bHl.click();
   });
 
