@@ -33,7 +33,24 @@ main{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 3rem}
 .card i{font-style:normal;font-size:.7rem;font-weight:700;color:var(--c)}
 .empty{color:var(--muted);padding:1.5rem 0}
 footer{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 2rem;text-align:center;font-size:.8rem;color:var(--muted)}
-@media (max-width:700px){.tab small{display:none}.tab{padding:.7rem;gap:.5rem}.tab b{font-size:.9rem}}
+.tab,.tab .tx{min-width:0}
+.tab .kurz{display:none}
+@media (max-width:700px){
+  header{padding:.8rem .75rem 0;position:sticky;top:0;z-index:5;background:var(--bg)}
+  .row1{margin-bottom:.5rem}
+  .row1 h1{font-size:.85rem}
+  .tabs{gap:.35rem}
+  .tab{padding:.55rem .4rem;gap:0;min-height:52px;justify-content:center;text-align:center;border-radius:12px 12px 0 0}
+  .tab .k,.tab .lang{display:none}
+  .tab .kurz{display:block;font-size:1rem}
+  .tab small{font-size:.72rem}
+  main{padding:0 .75rem 2rem}
+  .panel{padding:.2rem .8rem 1.2rem;border-radius:0 0 12px 12px}
+  .thema{margin:1rem 0 .45rem}
+  .grid{grid-template-columns:minmax(0,1fr);gap:.5rem}
+  .card{min-height:0;padding:.65rem .85rem}
+  .card b{font-size:1rem}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -106,7 +123,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 const tabs=document.getElementById('tabs'), panel=document.getElementById('panel');
 const n=f=>f.themen.reduce((a,t)=>a+t.tools.length,0);
 let cur='mathe';
-tabs.innerHTML=FAECHER.map(f=>`<button class="tab" data-f="${f.id}" style="--c:${f.farbe}"><span class="k">${f.kurz}</span><span><b>${f.name}</b><small>${n(f)} Tools</small></span></button>`).join('');
+tabs.innerHTML=FAECHER.map(f=>`<button class="tab" data-f="${f.id}" style="--c:${f.farbe}"><span class="k">${f.kurz}</span><span class="tx"><b class="lang">${f.name}</b><b class="kurz">${f.kurz==='M'?'Mathe':f.kurz}</b><small>${n(f)} Tools</small></span></button>`).join('');
 const card=(x,f,tag)=>`<a class="card" href="${x[2]}" style="--c:${f.farbe};--h:${f.hell}">${tag?`<i>${f.kurz}</i>`:''}<b>${esc(x[0])}</b><span>${esc(x[1])}</span></a>`;
 function draw(){
   const f=FAECHER.find(x=>x.id===cur)||FAECHER[0];
@@ -114,7 +131,7 @@ function draw(){
   panel.style.setProperty('--c',f.farbe);
   panel.innerHTML=f.themen.map(t=>`<p class="thema">${esc(t.name)}</p><div class="grid">`+t.tools.map(x=>card(x,f,false)).join('')+'</div>').join('');
 }
-tabs.onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cur=b.dataset.f;location.hash=cur;draw();};
+tabs.onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cur=b.dataset.f;location.hash=cur;draw();scrollTo(0,0);};
 addEventListener('hashchange',()=>{cur=location.hash.slice(1)||'mathe';draw();});
 cur=location.hash.slice(1)||'mathe'; draw();
 }
