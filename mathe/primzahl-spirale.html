@@ -62,7 +62,7 @@
   button.story { background: transparent; border: 2px solid var(--gold); color: var(--gold); }
   button.story:hover { background: rgba(255,201,74,.1); }
 
-  #overlay { position: fixed; inset: 0; background: rgba(9,14,27,.97); display: none;
+  #overlay { position: fixed; inset: 0; background: #090e1b; display: none;
     align-items: center; justify-content: center; padding: 30px; z-index: 10; }
   #overlay.on { display: flex; }
   .story-box { max-width: 1000px; width: 100%; font-size: clamp(14px, 2.4vh, 28px); }
@@ -101,6 +101,10 @@
   .rh { border: 2px solid var(--gold); border-radius: .5em; padding: .7em 1em; margin: .9em 0 1em; background: rgba(255,201,74,.06); }
   .rh-t { margin: 0 0 .3em; font-weight: 700; color: var(--gold); font-size: 1.05em; }
   .rh-b { margin: 0; font-size: 1.15em; line-height: 1.4; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; margin: .6em 0 .4em; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: .5em; padding: .8em 1em; }
+  .card-t { margin: 0 0 .5em; font-weight: 700; font-size: 1.05em; line-height: 1.3; }
+  .card-b { margin: 0; color: #c3cee6; font-size: .9em; line-height: 1.4; }
   .split { display: flex; gap: 2em; align-items: flex-start; }
   .split > .side { flex: 1; min-width: 0; padding-top: .4em; }
   .defbox { border-left: 4px solid var(--line); padding-left: .8em; font-size: 1em; line-height: 1.4; margin: 0 0 1.2em; }
@@ -111,6 +115,7 @@
   .grid50 button.col { box-shadow: 0 0 0 3px #ffffff inset; }
 
   @media (max-width: 860px), (orientation: portrait) {
+    .cards { grid-template-columns: 1fr; }
     #app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
     #panel { border-left: 0; border-top: 1px solid var(--line); font-size: clamp(13px, 2.3vw, 22px);
       display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 1.2em; row-gap: .6em; align-content: start; }
@@ -198,10 +203,30 @@
       <p class="rh-t">Die Riemannsche Vermutung (1859)</p>
       <p class="rh-b">Wo die nächste Primzahl kommt, kann man nicht vorhersagen. Aber Riemann vermutete: Je weiter man zählt, desto seltener werden die Primzahlen, und zwar auf eine ganz regelmässige Art, ohne grosse Ausreisser.</p>
     </div>
-    <p class="lead">Vielleicht sieht man mehr, wenn man die Zahlen anders anordnet.</p>
     <div class="inav"><button class="main" data-go="3">Weiter</button></div>
   </div>
-  <div class="page" data-p="3">
+  <div class="page wide" data-p="3">
+    <p class="big-q">Warum wäre ein Beweis so spannend?</p>
+    <p class="lead">Falls Riemann recht hat, dann …</p>
+    <div class="cards">
+      <div class="card">
+        <p class="card-t">… kann man sehr genau vorhersagen, wie viele Primzahlen es gibt.</p>
+        <p class="card-b">Auch bis zu Zahlen, die so gross sind, dass kein Computer der Welt sie je durchzählen könnte.</p>
+      </div>
+      <div class="card">
+        <p class="card-t">… muss dein Handy nie lange nach einer Primzahl suchen.</p>
+        <p class="card-b">Wenn du online einkaufst, werden deine Daten geheim gemacht (verschlüsselt). Dafür braucht es riesige Primzahlen mit Hunderten Stellen. Man wüsste dann sicher: Die nächste Primzahl ist nie weit weg.</p>
+      </div>
+      <div class="card">
+        <p class="card-t">… stimmen auf einen Schlag Hunderte andere Aussagen.</p>
+        <p class="card-b">Viele Mathematikerinnen und Mathematiker haben Ergebnisse, die nur gelten, falls Riemann recht hat. Sie wären alle auf einmal bewiesen, wie Dominosteine, die nacheinander umfallen.</p>
+      </div>
+    </div>
+    <p class="note">Keine Sorge: Deine Daten bleiben trotzdem geheim. Der Beweis macht nichts unsicher.</p>
+    <p class="lead" style="margin-top:.8em">Schauen wir uns die Primzahlen genauer an, in einer anderen Anordnung.</p>
+    <div class="inav"><button class="main" data-go="4">Weiter</button></div>
+  </div>
+  <div class="page" data-p="4">
     <p class="big-q">Eine andere Anordnung: die Spirale</p>
     <p class="lead">Die 1 kommt in die Mitte. Von dort geht es im Kreis nach aussen.</p>
     <div class="split">
@@ -640,7 +665,7 @@
       overlay.classList.remove('on');
       if (!intro.classList.contains('on')) { setPlaying(false); intro.classList.add('on'); }
       goPage(st.p); curPage = st.p;
-      if (st.p === 3) playMini();
+      if (st.p === 4) playMini();
     } else if (st.v === 'story') {
       if (intro.classList.contains('on')) closeIntro();
       openStory();
