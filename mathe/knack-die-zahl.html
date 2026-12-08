@@ -116,6 +116,15 @@
     .pair { grid-template-columns: minmax(0,1fr); }
     header h1 { display: none; }
   }
+  .reihe { margin-top: 1.4em; padding-top: .9em; border-top: 1px solid var(--line); font-size: .85em; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: .45em .6em; align-items: center; }
+  .reihe .rt { color: var(--text); font-weight: 600; margin-right: .3em; }
+  .reihe a { color: var(--text); text-decoration: none; padding: .25em .6em; border-radius: .4em; border: 1px solid var(--line); }
+  .reihe a:hover { border-color: var(--gold); }
+  .reihe a[aria-current] { color: #1a1300; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+  a.go-next { display: inline-flex; align-items: center; gap: .4em; min-height: 2.4em; padding: 0 1.1em; border-radius: .55em;
+    background: var(--gold); color: #1a1300; font-weight: 700; text-decoration: none; }
+  a.go-next:hover { background: #ffd56e; }
 </style>
 </head>
 <body>
@@ -237,6 +246,10 @@
     <div id="demo" hidden>
       <div class="nav"><button id="b5b">Ausprobieren: zwei 300-stellige Zahlen multiplizieren</button></div>
       <div id="out5"></div>
+      <p class="reveal show" style="margin-top:1.2em">Und woher kommen die zwei riesigen Primzahlen? Der Computer sucht sie, und er findet sie schnell. Erinnert ihr euch an Riemann? Hat er recht, ist sicher: Der Computer muss nie lange suchen.</p>
+      <p class="lead" style="margin-top:1em">Jetzt seid ihr dran: Baut euer eigenes Schloss und schickt euch Geheimbotschaften.</p>
+      <div class="nav"><a class="go-next" href="geheimpost.html">Weiter: Geheimpost →</a></div>
+      <nav class="reihe" aria-label="Reihe Primzahlen und Geheimnisse"><span class="rt">Reihe «Primzahlen &amp; Geheimnisse»:</span><a href="primzahl-spirale.html">1 Primzahl-Spirale</a><a href="knack-die-zahl.html" aria-current="page">2 Knack die Zahl</a><a href="geheimpost.html">3 Geheimpost</a></nav>
     </div>
   </section>
 </main>

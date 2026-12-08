@@ -115,6 +115,15 @@
     header h1 { display: none; }
     #clock { width: min(80vw, 420px); height: min(80vw, 420px); }
   }
+  .reihe { margin-top: 1.4em; padding-top: .9em; border-top: 1px solid var(--line); font-size: .85em; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: .45em .6em; align-items: center; }
+  .reihe .rt { color: var(--text); font-weight: 600; margin-right: .3em; }
+  .reihe a { color: var(--text); text-decoration: none; padding: .25em .6em; border-radius: .4em; border: 1px solid var(--line); }
+  .reihe a:hover { border-color: var(--gold); }
+  .reihe a[aria-current] { color: #1a1300; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+  a.go-next { display: inline-flex; align-items: center; gap: .4em; min-height: 2.4em; padding: 0 1.1em; border-radius: .55em;
+    background: var(--gold); color: #1a1300; font-weight: 700; text-decoration: none; }
+  a.go-next:hover { background: #ffd56e; }
 </style>
 </head>
 <body>
@@ -224,6 +233,10 @@
     <button class="main" id="xGo">Eve versucht es</button>
     <div class="steps" id="xSteps" style="margin-top:1em"></div>
     <div class="nav"><button id="xAgain" hidden>Nochmals</button></div>
+    <div id="xEnd" hidden>
+      <p class="lead" style="margin-top:1em"><strong>Geschafft!</strong> Genau so schützt das Internet eure Daten, nur mit Primzahlen, die Hunderte Stellen haben. Und wie die Primzahlen verteilt sind, ist bis heute eines der grössten Rätsel der Mathematik.</p>
+      <nav class="reihe" aria-label="Reihe Primzahlen und Geheimnisse"><span class="rt">Reihe «Primzahlen &amp; Geheimnisse»:</span><a href="primzahl-spirale.html">1 Primzahl-Spirale</a><a href="knack-die-zahl.html">2 Knack die Zahl</a><a href="geheimpost.html" aria-current="page">3 Geheimpost</a></nav>
+    </div>
   </section>
 </main>
 
@@ -466,7 +479,7 @@
   // ---------- 5 Knacken ----------
   var xIdx = 0, xList = [];
   function resetX() {
-    xIdx = 0; $('xSteps').innerHTML = ''; $('xGo').hidden = false; $('xGo').textContent = 'Eve versucht es'; $('xAgain').hidden = true;
+    xIdx = 0; $('xSteps').innerHTML = ''; $('xGo').hidden = false; $('xGo').textContent = 'Eve versucht es'; $('xAgain').hidden = true; $('xEnd').hidden = true;
     var lines = [], n = key.n, k;
     var tried = []; for (k = 2; k < key.p; k++) tried.push(k);
     if (tried.length) lines.push(n + ' : ' + tried.join(', ') + ' geht nicht auf.');
@@ -482,7 +495,7 @@
   $('xGo').onclick = function () {
     if (xIdx < xList.length) xList[xIdx++].classList.add('show');
     $('xGo').textContent = 'Weiter';
-    if (xIdx >= xList.length) { $('xGo').hidden = true; $('xAgain').hidden = false; }
+    if (xIdx >= xList.length) { $('xGo').hidden = true; $('xAgain').hidden = false; $('xEnd').hidden = false; var m = $('main'); if (m && m.scrollTo) m.scrollTo({ top: m.scrollHeight, behavior: 'smooth' }); }
   };
   $('xAgain').onclick = resetX;
   resetX();

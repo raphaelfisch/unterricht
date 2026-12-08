@@ -126,6 +126,16 @@
     .story-box h2 { font-size: 32px; }
     .step { font-size: 20px; }
   }
+  .story-box .reihe { font-size: .62em; margin-top: 1em; padding-top: .7em; }
+  .reihe { margin-top: 1.4em; padding-top: .9em; border-top: 1px solid var(--line); font-size: .85em; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: .45em .6em; align-items: center; }
+  .reihe .rt { color: var(--text); font-weight: 600; margin-right: .3em; }
+  .reihe a { color: var(--text); text-decoration: none; padding: .25em .6em; border-radius: .4em; border: 1px solid var(--line); }
+  .reihe a:hover { border-color: var(--gold); }
+  .reihe a[aria-current] { color: #1a1300; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+  a.go-next { display: inline-flex; align-items: center; gap: .4em; min-height: 2.4em; padding: 0 1.1em; border-radius: .55em;
+    background: var(--gold); color: #1a1300; font-weight: 700; text-decoration: none; }
+  a.go-next:hover { background: #ffd56e; }
 </style>
 </head>
 <body>
@@ -215,7 +225,7 @@
       </div>
       <div class="card">
         <p class="card-t">… muss dein Handy nie lange nach einer Primzahl suchen.</p>
-        <p class="card-b">Wenn du online einkaufst, werden deine Daten geheim gemacht (verschlüsselt). Dafür braucht es riesige Primzahlen mit Hunderten Stellen. Man wüsste dann sicher: Die nächste Primzahl ist nie weit weg.</p>
+        <p class="card-b">Wenn du online einkaufst, schützt ein Zahlen-Schloss deine Daten (Verschlüsselung). Dafür braucht es riesige Primzahlen mit Hunderten Stellen. Man wüsste dann sicher: Die nächste Primzahl ist nie weit weg.</p>
       </div>
       <div class="card">
         <p class="card-t">… stimmen auf einen Schlag Hunderte andere Aussagen.</p>
@@ -252,10 +262,13 @@
     <p class="step">Niemand konnte das beweisen. Es gilt als das berühmteste ungelöste Problem der Mathematik. Wer es löst, erhält 1 Million Dollar.</p>
     <p class="step">Am 20. November 2026 veröffentlichte der Mathematiker Levent Alpöge einen Beweis, gefunden zusammen mit einer KI. Ein Prüfprogramm hat jeden Schritt akzeptiert. Fachleute versuchen jetzt, den Beweis zu verstehen.</p>
     <p class="step q">Ist etwas bewiesen, wenn nur ein Computer es überprüfen kann?</p>
+    <p class="step">Und wozu braucht man Primzahlen eigentlich im Alltag? Sie schützen jeden Tag eure Daten im Internet. Wie das geht, findet ihr im nächsten Tool heraus.</p>
     <div class="story-nav">
       <button id="bClose">Zurück zur Spirale</button>
       <button class="main" id="bNext">Weiter</button>
+      <a class="go-next" id="bKnack" href="knack-die-zahl.html" style="display:none">Weiter: Knack die Zahl →</a>
     </div>
+    <nav class="reihe" aria-label="Reihe Primzahlen und Geheimnisse"><span class="rt">Reihe «Primzahlen &amp; Geheimnisse»:</span><a href="primzahl-spirale.html" aria-current="page">1 Primzahl-Spirale</a><a href="knack-die-zahl.html">2 Knack die Zahl</a><a href="geheimpost.html">3 Geheimpost</a></nav>
     <p class="small">Stand: Dezember 2026. Die Prüfung durch Mathematikerinnen und Mathematiker läuft noch.</p>
   </div>
 </div>
@@ -534,13 +547,13 @@
     stepIdx = 0;
     for (var k = 0; k < steps.length; k++) steps[k].classList.remove('show');
     steps[0].classList.add('show');
-    bNext.style.visibility = 'visible';
+    bNext.style.display = ''; document.getElementById('bKnack').style.display = 'none';
     overlay.classList.add('on');
     bNext.focus();
   }
   function nextStep() {
     if (stepIdx < steps.length - 1) { stepIdx++; steps[stepIdx].classList.add('show'); }
-    if (stepIdx >= steps.length - 1) bNext.style.visibility = 'hidden';
+    if (stepIdx >= steps.length - 1) { bNext.style.display = 'none'; document.getElementById('bKnack').style.display = 'inline-flex'; }
   }
   function closeStory() { overlay.classList.remove('on'); }
   document.getElementById('bStory').onclick = function () { nav({ v: 'story' }); };
