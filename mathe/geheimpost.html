@@ -319,8 +319,10 @@
     b.textContent = (i + 1) + ' ' + pages[i].dataset.name; b.dataset.p = i;
     dots.appendChild(b);
   }
-  function go(k) {
+  var HASH = ['uhr', 'schluessel', 'verschluesseln', 'entschluesseln', 'knacken'];
+  function go(k, vonAdresse) {
     cur = k;
+    if (!vonAdresse && location.hash.slice(1) !== HASH[k]) location.hash = HASH[k];
     for (var q = 0; q < pages.length; q++) {
       pages[q].classList.toggle('on', q === k);
       dots.children[q].classList.toggle('on', q === k);
@@ -484,6 +486,9 @@
   };
   $('xAgain').onclick = resetX;
   resetX();
+  function vonHash() { var k = HASH.indexOf(location.hash.slice(1)); go(k < 0 ? 0 : k, true); }
+  window.addEventListener('hashchange', vonHash);
+  vonHash();
 })();
 </script>
 <!-- uebersicht-link -->

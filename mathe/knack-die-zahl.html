@@ -50,6 +50,13 @@
     padding-left: .8em; margin: 1em 0 0; display: none; }
   .reveal.show { display: block; animation: fade .5s; }
 
+  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: .8em; padding: .7em 1.1em; margin: .9em 0 1em; max-width: 34em; }
+  .drow { display: flex; align-items: center; gap: .8em; padding: .3em 0; font-size: 1.25em; font-variant-numeric: tabular-nums; }
+  .drow .dl { color: var(--muted); width: 4.5em; font-size: .8em; }
+  .drow .dq { flex: 1; }
+  .drow b { color: var(--gold); }
+  .drow button { font-size: .75em; }
+  .dn { margin: .3em 0 0; color: var(--muted); min-height: 1.3em; }
   .bignum { font-size: 4.2em; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums;
     line-height: 1.1; margin: .1em 0 .3em; }
   .bignum.mid { font-size: 2.3em; min-height: 2.4em; }
@@ -121,8 +128,23 @@
 
 <main id="main">
 
-  <!-- Stufe 1 -->
+  <!-- Einstieg -->
   <section class="page on">
+    <p class="kicker">Worum geht es?</p>
+    <p class="headline">Viele Geheimnisse im Internet sind mit einer <em>Zahl</em> abgeschlossen.</p>
+    <p class="lead">Wenn ihr eine sichere Internetseite öffnet (mit dem Schloss-Symbol neben der Adresse) oder eure Eltern Online-Banking machen, wird alles verschlüsselt. Ein bekanntes Verfahren dafür heisst RSA.</p>
+    <p class="lead">Das Schloss ist eine riesige Zahl. Sie ist das Produkt von <strong>zwei Primzahlen</strong>. Wer die Zahl in diese zwei Primzahlen zerlegen kann, hat den Schlüssel und kann alles mitlesen.</p>
+    <div class="demo">
+      <div class="drow"><span class="dl">Hin:</span><span class="dq">13 × 17 = <b id="i1">?</b></span><button id="ib1">Ausrechnen</button></div>
+      <div class="drow"><span class="dl">Zurück:</span><span class="dq">221 = <b id="i2">? × ?</b></span><button id="ib2" disabled>Zerlegen</button></div>
+      <p class="dn" id="in"></p>
+    </div>
+    <p class="ask">Heute seid ihr die Angreifer: Könnt ihr die Zahl knacken?</p>
+    <div class="nav"><button class="main next">Los geht’s</button></div>
+  </section>
+
+  <!-- Stufe 1 -->
+  <section class="page">
     <p class="kicker">Stufe 1 · Von Hand</p>
     <p class="headline">Knackt die Zahl!</p>
     <p class="lead">221 ist das Produkt von zwei Primzahlen. Welche? Teilt 221 durch eine Zahl und schaut, ob es aufgeht.</p>
@@ -278,24 +300,26 @@
   var pages = document.querySelectorAll('.page'), cur = 0, dots = $('dots');
   for (i = 0; i < pages.length; i++) {
     var db = document.createElement('button');
-    db.textContent = i + 1; db.dataset.p = i;
-    db.title = i < 4 ? 'Stufe ' + (i + 1) : 'Zum Schluss';
+    db.textContent = i === 0 ? 'i' : i; db.dataset.p = i;
+    db.title = i === 0 ? 'Worum geht es?' : (i < 5 ? 'Stufe ' + i : 'Zum Schluss');
     dots.appendChild(db);
   }
-  function go(k) {
+  var HASH = ['einstieg', 'stufe-1', 'stufe-2', 'stufe-3', 'stufe-4', 'schluss'];
+  function go(k, vonAdresse) {
     cur = k;
+    if (!vonAdresse && location.hash.slice(1) !== HASH[k]) location.hash = HASH[k];
     for (var q = 0; q < pages.length; q++) {
       pages[q].classList.toggle('on', q === k);
       dots.children[q].classList.toggle('on', q === k);
     }
     $('main').scrollTop = 0;
-    if (k === 0 && !solved1) setTimeout(function () { $('in1').focus(); }, 50);
+    if (k === 1 && !solved1) setTimeout(function () { $('in1').focus(); }, 50);
   }
   dots.onclick = function (e) { if (e.target.dataset.p !== undefined) go(+e.target.dataset.p); };
   $('main').addEventListener('click', function (e) {
     if (e.target.classList.contains('next')) go(Math.min(cur + 1, pages.length - 1));
   });
-  $('home').onclick = function () { reset1(); reset2(); reset3(); reset4(); reset5(); go(0); };
+  $('home').onclick = function () { resetIntro(); reset1(); reset2(); reset3(); reset4(); reset5(); go(0); };
 
   function toggleFull() {
     if (!document.fullscreenElement) { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
@@ -306,6 +330,20 @@
     if (e.target.tagName === 'INPUT') return;
     if (e.key === 'f' || e.key === 'F') toggleFull();
   });
+
+  // ---------- Einstieg ----------
+  function resetIntro() {
+    $('i1').textContent = '?'; $('i2').textContent = '? × ?'; $('in').textContent = '';
+    $('ib1').disabled = false; $('ib2').disabled = true;
+  }
+  $('ib1').onclick = function () {
+    $('i1').textContent = '221'; $('in').textContent = 'Sofort erledigt, auch mit dem Taschenrechner.';
+    $('ib1').disabled = true; $('ib2').disabled = false;
+  };
+  $('ib2').onclick = function () {
+    $('in').textContent = 'Das kann man nicht einfach ausrechnen. Man muss probieren. Genau das macht ihr jetzt.';
+    $('ib2').disabled = true;
+  };
 
   // ---------- Stufe 1: von Hand ----------
   var N1 = 221, tried1, count1, solved1;
@@ -509,7 +547,10 @@
   function reset5() { $('rv5').classList.remove('show'); $('b5').hidden = false; $('demo').hidden = true; $('out5').innerHTML = ''; }
 
   // ---------- Start ----------
-  reset1(); reset2(); reset3(); reset4(); reset5(); go(0);
+  resetIntro(); reset1(); reset2(); reset3(); reset4(); reset5();
+  function vonHash() { var k = HASH.indexOf(location.hash.slice(1)); go(k < 0 ? 0 : k, true); }
+  window.addEventListener('hashchange', vonHash);
+  vonHash();
 })();
 </script>
 <!-- uebersicht-link -->
