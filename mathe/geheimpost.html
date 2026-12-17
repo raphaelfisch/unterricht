@@ -82,6 +82,29 @@
   .card.public { border-color: var(--gold); }
   .card.public .v { color: var(--gold); }
   .card.public .tag { background: rgba(255,201,74,.15); color: var(--gold); }
+  .lead.bild { border-left: 4px solid var(--gold); padding-left: .8em; }
+  .card .sub { font-size: .8em; color: var(--text); margin: .3em 0 0; line-height: 1.35; min-height: 2.7em; }
+  .probe { background: var(--panel); border: 1px solid var(--line); border-radius: .8em; padding: .8em 1em; margin: .2em 0 .9em; }
+  .probe-t { margin: 0 0 .6em; font-weight: 700; }
+  .flow { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr); gap: .5em; align-items: stretch; }
+  .flow .box { background: var(--cell); border: 2px solid var(--line); border-radius: .6em; padding: .5em .4em; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .flow .box.lock { border-color: var(--gold); }
+  .flow .box.ok { border-color: var(--green); }
+  .flow .bl { font-size: .72em; color: var(--muted); }
+  .flow .bv { font-size: 2em; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .flow .box.lock .bv { color: var(--gold); }
+  .flow .box.ok .bv { color: var(--green); }
+  .flow .bs { font-size: .75em; color: var(--muted); min-height: 1.2em; }
+  .flow .arr { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .15em; position: relative; }
+  .flow .arr::after { content: '→'; font-size: 1.6em; line-height: 1; color: var(--muted); order: 2; }
+  .flow .ah { font-weight: 700; order: 1; }
+  .flow .ab { font-size: .78em; order: 3; min-height: 2.4em; }
+  .flow .ac { font-size: .72em; color: var(--muted); order: 4; }
+  @media (max-width: 700px) {
+    .cards { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .flow .arr::after { content: '↓'; }
+  }
   details { background: var(--panel); border: 1px solid var(--line); border-radius: .6em; padding: .5em .9em; margin-top: 1em; }
   summary { cursor: pointer; font-weight: 600; }
   details p { line-height: 1.4; margin: .35em 0; }
@@ -168,16 +191,27 @@
   <!-- 2 Schlüssel -->
   <section class="page" data-name="Dein Schlüssel">
     <p class="kicker">Schritt 2 · Dein Schlüssel</p>
-    <p class="headline">Das ist dein Schlüssel</p>
+    <p class="headline">Dein Schloss und deine Geheimzahl</p>
+    <p class="lead bild">Stell dir ein <strong style="color:var(--gold)">offenes Vorhängeschloss</strong> vor. Du verteilst es an alle. Jeder kann es zudrücken und damit eine Nachricht an dich verschliessen. <strong style="color:var(--red)">Aufmachen kannst nur du</strong>, mit deiner Geheimzahl.</p>
     <div class="cards">
-      <div class="card secret"><p class="t">Deine zwei Primzahlen</p><div class="v" id="kpq"></div><span class="tag">geheim</span></div>
-      <div class="card public"><p class="t">Dein Schloss</p><div class="v" id="kn"></div><span class="tag">öffentlich: sag es weiter</span></div>
-      <div class="card secret"><p class="t">Deine Geheimzahl</p><div class="v" id="kd"></div><span class="tag">geheim</span></div>
+      <div class="card secret"><p class="t">Deine zwei Primzahlen</p><div class="v" id="kpq"></div><p class="sub">Daraus wird alles gebaut.</p><span class="tag">geheim</span></div>
+      <div class="card public"><p class="t">Dein Schloss</p><div class="v" id="kn"></div><p class="sub" id="knSub"></p><span class="tag">öffentlich: sag es weiter</span></div>
+      <div class="card secret"><p class="t">Deine Geheimzahl</p><div class="v" id="kd"></div><p class="sub">Damit machst du Nachrichten wieder lesbar.</p><span class="tag">geheim</span></div>
     </div>
-    <p class="lead">Wer dir schreiben will, braucht nur dein <strong style="color:var(--gold)">Schloss</strong>. Lesen kann die Nachricht nur, wer die <strong style="color:var(--red)">Geheimzahl</strong> kennt, also nur du.</p>
+    <div class="probe">
+      <p class="probe-t">Probier es aus: ein Buchstabe geht auf die Reise</p>
+      <div class="flow">
+        <div class="box"><span class="bl">Buchstabe</span><span class="bv" id="pL"></span><span class="bs" id="pM"></span></div>
+        <div class="arr"><span class="ah">zudrücken</span><span class="ab" id="pA1"></span><span class="ac">das kann jeder</span></div>
+        <div class="box lock"><span class="bl">verschickt wird</span><span class="bv" id="pC"></span><span class="bs">sieht aus wie Unsinn</span></div>
+        <div class="arr"><span class="ah">aufmachen</span><span class="ab" id="pA2"></span><span class="ac">das kannst nur du</span></div>
+        <div class="box ok"><span class="bl">wieder da</span><span class="bv" id="pL2"></span><span class="bs" id="pM2"></span></div>
+      </div>
+      <div class="row" style="margin-top:.6em"><button id="pNext">Anderer Buchstabe</button><span class="note" style="margin:0">«Auf der Uhr» heisst: wie in Schritt 1, nur mit so vielen Stunden, wie dein Schloss gross ist.</span></div>
+    </div>
     <div class="row"><button id="knew">Andere Primzahlen</button><span class="note" style="margin:0">Nicht mehr wechseln, sobald du dein Schloss weitergegeben hast.</span></div>
     <details>
-      <summary>Wie entsteht die Geheimzahl?</summary>
+      <summary>Für Profis: Wie findet man die Geheimzahl?</summary>
       <div id="kexp"></div>
     </details>
     <div class="nav"><button class="main next">Weiter</button></div>
@@ -307,17 +341,42 @@
     $('kpq').textContent = key.p + ' und ' + key.q;
     $('kn').textContent = key.n;
     $('kd').textContent = key.d;
-    var k = (E * key.d - 1) / key.phi;
+    $('knSub').textContent = key.p + ' · ' + key.q + ' = ' + key.n + '. Das darf jeder wissen.';
+    var prod = E * key.d;
     $('kexp').innerHTML =
-      '<p>1. Rechne mit deinen Primzahlen: (' + key.p + ' − 1) · (' + key.q + ' − 1) = <strong>' + key.phi + '</strong></p>' +
-      '<p>2. Suche eine Zahl, die mal 3 genau eins mehr ergibt als ' + key.phi + (k > 1 ? ' (oder als ' + k + ' · ' + key.phi + ')' : '') + ':<br>' +
-      '3 · <strong style="color:var(--red)">' + key.d + '</strong> = ' + (E * key.d) + ' = ' + (k > 1 ? k + ' · ' : '') + key.phi + ' + 1</p>' +
-      '<p>Das geht nur, wenn man die beiden Primzahlen kennt. Wer nur das Schloss ' + key.n + ' sieht, muss es zuerst zerlegen.</p>';
+      '<p>Die Geheimzahl ist die Zahl, die das «hoch 3» wieder rückgängig macht. So findet man sie:</p>' +
+      '<p><strong>1.</strong> Nimm von beiden Primzahlen 1 weg und multipliziere: (' + key.p + ' − 1) · (' + key.q + ' − 1) = <strong>' + key.phi + '</strong>. ' +
+      'Das ist eine neue Uhr mit ' + key.phi + ' Stunden.</p>' +
+      '<p><strong>2.</strong> Suche die Zahl, die <strong>mal 3</strong> auf dieser ' + key.phi + 'er-Uhr genau auf <strong>1</strong> landet:<br>' +
+      '3 · <strong style="color:var(--red)">' + key.d + '</strong> = ' + prod + ', und ' + prod + ' landet auf der ' + key.phi + 'er-Uhr auf 1 ' +
+      '<span class="note">(' + prod + ' : ' + key.phi + ' = ' + Math.floor(prod / key.phi) + ' Rest 1)</span>.</p>' +
+      '<p>Für Punkt 1 braucht man die zwei Primzahlen. Wer nur das Schloss ' + key.n + ' kennt, muss es zuerst zerlegen. ' +
+      'Bei kleinen Zahlen geht das, bei Zahlen mit Hunderten Stellen schafft das niemand.</p>';
+    pIdx = 0; showProbe();
     $('dKey').innerHTML = 'Dein Schloss: <strong style="color:var(--gold)">' + key.n + '</strong> · Deine Geheimzahl: <strong style="color:var(--red)">' + key.d + '</strong>';
     $('xLead').innerHTML = 'Eve kennt dein Schloss <strong style="color:var(--gold)">' + key.n + '</strong>, denn das ist ja öffentlich. Kann sie damit deine Geheimzahl herausfinden?';
     resetX();
   }
   $('knew').onclick = randomKey;
+
+  // Probe: ein Buchstabe wird verschlossen und wieder geöffnet
+  var PROBE = 'HGKMPSTWBDFLNRV'.split(''), pIdx = 0;
+  function powMod(b, ex, n) { var r = 1; b %= n; for (var k = 0; k < ex; k++) r = (r * b) % n; return r; }
+  function showProbe() {
+    if (!key) return;
+    var L, m, c, tries = 0;
+    do {
+      L = PROBE[pIdx % PROBE.length]; m = L.charCodeAt(0) - 64; c = powMod(m, E, key.n);
+      if (c === m) pIdx++;
+    } while (c === m && ++tries < PROBE.length);
+    var cube = m * m * m, back = powMod(c, key.d, key.n);
+    $('pL').textContent = L; $('pM').textContent = 'Zahl ' + m;
+    $('pA1').innerHTML = m + ' hoch 3 = ' + cube + '<br>auf der ' + key.n + 'er-Uhr';
+    $('pC').textContent = c;
+    $('pA2').innerHTML = c + ' hoch <strong style="color:var(--red)">' + key.d + '</strong><br>auf der ' + key.n + 'er-Uhr';
+    $('pL2').textContent = letter(back); $('pM2').textContent = 'Zahl ' + back;
+  }
+  $('pNext').onclick = function () { pIdx++; showProbe(); };
   (function initKey() {
     var s = null;
     try { s = localStorage.getItem('geheimpost-key'); } catch (e) {}
