@@ -2,7 +2,7 @@ import re,sys,glob,os
 HIER=os.path.dirname(os.path.abspath(__file__))
 import subprocess
 src=subprocess.run(['npx','terser',os.path.join(HIER,'zustand.js'),'-c','-m','--comments','false'],capture_output=True,text=True,check=True).stdout.strip()
-LEICHT={'mathe/gesicht.html'}
+LEICHT={'mathe/gesicht.html','mathe/verpackung-aufschneiden.html'}
 root=os.path.dirname(HIER)
 files=sorted(glob.glob(root+'/mathe/*.html')+glob.glob(root+'/nt/*.html')+glob.glob(root+'/rzg/*.html'))
 for f in files:
