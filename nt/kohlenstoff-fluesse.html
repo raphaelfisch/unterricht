@@ -28,12 +28,11 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   <style>
   .stage{padding:clamp(6px,1.2vw,14px)}
   #scene{display:block;width:100%;height:auto;user-select:none}
-  .rname{font-weight:700;font-size:21px}
-  .rval{font-weight:700;font-size:25px;font-variant-numeric:tabular-nums}
+  .rname{font-weight:700}
+  .rval{font-weight:700;font-variant-numeric:tabular-nums}
   .light-text{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.16);stroke-width:3px}
   .dark-text{fill:#0b3a66}
-  .atm-name{font-size:28px}
-  .ptxt{font-weight:700;font-size:13.5px;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.22);stroke-width:2.5px}
+  .ptxt{font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.22);stroke-width:2.5px}
   .ptxt.dark{fill:#0b3a66;stroke:none}
   .flowdash{stroke:#fff;stroke-opacity:.75;stroke-width:2.5;stroke-dasharray:2 14;stroke-linecap:round;opacity:0;transition:opacity .3s}
   .running .flowdash{opacity:1;animation:flow .8s linear infinite}
@@ -48,7 +47,7 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   <style>
   .panel{margin-top:16px;padding:16px clamp(14px,2vw,22px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
   .buttons{display:flex;gap:10px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:0 18px;min-height:48px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background .2s,transform .08s}
+  .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:0 18px;min-height:48px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background .2s,transform .08s}
   .btn:active{transform:translateY(1px)}
   .btn:focus-visible,.speed input:focus-visible{outline:3px solid #7fb6ff;outline-offset:2px}
   .btn svg{width:20px;height:20px;fill:currentColor;flex:none}
@@ -72,6 +71,7 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   .legend span{display:inline-flex;align-items:center;gap:8px}
   .legend i{width:12px;height:12px;border-radius:50%;flex:none}
   @media (max-width:700px){.speed{margin-left:0}}
+  @media (max-width:600px){.buttons{flex-basis:100%}.buttons .btn{flex:1 1 auto;justify-content:center;padding:0 12px}.speed{flex-basis:100%}.speed input{flex:1;width:auto}}
   </style>
   <div class="card panel">
     <div class="buttons">
@@ -108,37 +108,37 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   const START = { atmosphere: 830, land: 4400, ocean: 38000, fossil: 2000 };
   const RATE = { land: 120, ocean: 80, fossil: 10 }; // Gt pro Jahr
 
-  // ---------- Geometrie: alles wird aus diesen Werten berechnet ----------
-  const W = 900, M = 30, GAP = 22;
-  const ATM = { x: M, y: 30, w: W - 2 * M, h: 220 };
-  const LOW_Y = 380, LOW_H = 200, H = LOW_Y + LOW_H + 30;
-  const BW = (W - 2 * M - 2 * GAP) / 3;
-  const OFF = 30;   // Abstand der Linien von der Mitte einer unteren Fläche
-  const DEPTH = 40; // so weit wandern die Kugeln in die Zielfläche hinein
-  const PR = 25;    // Kugelradius
-
-  const REG = {
-    atmosphere: { ...ATM, name: 'Atmosphäre', top: '#aad7fc', bot: '#86c3f6', dark: true },
-    land:   { x: M,                y: LOW_Y, w: BW, h: LOW_H, name: 'Landlebewesen',        top: '#5fbd63', bot: '#43a047' },
-    ocean:  { x: M + BW + GAP,     y: LOW_Y, w: BW, h: LOW_H, name: 'Ozeane',               top: '#41a5f5', bot: '#1e88e5' },
-    fossil: { x: M + 2 * (BW + GAP), y: LOW_Y, w: BW, h: LOW_H, name: 'Fossile Energieträger', top: '#ffa82e', bot: '#fb8c00' }
+  // ---------- Zwei Layouts: breit (Surface Go, Beamer) und schmal (Handy) ----------
+  // Alles Weitere (Flächen, Linien, Kugelwege) wird aus diesen Werten berechnet.
+  const LAYOUTS = {
+    wide: {
+      W: 900, M: 30, GAP: 22, atmY: 30, atmH: 220, between: 130, lowH: 200,
+      OFF: 30, DEPTH: 40, PR: 25, line: 6,
+      atmName: 28, atmNameY: 54, name: 21, nameY: 122, val: 25, valGap: 36, lineGap: 24, ptxt: 13.5, twoLine: false,
+      names: { atmosphere: ['Atmosphäre'], land: ['Landlebewesen'], ocean: ['Ozeane'], fossil: ['Fossile Energieträger'] }
+    },
+    narrow: {
+      W: 420, M: 10, GAP: 10, atmY: 14, atmH: 150, between: 112, lowH: 172,
+      OFF: 25, DEPTH: 36, PR: 22, line: 5,
+      atmName: 24, atmNameY: 42, name: 14.5, nameY: 96, val: 19, valGap: 28, lineGap: 19, ptxt: 13, twoLine: true,
+      names: { atmosphere: ['Atmosphäre'], land: ['Landlebewesen'], ocean: ['Ozeane'], fossil: ['Fossile', 'Energieträger'] }
+    }
   };
-  const cx = k => REG[k].x + REG[k].w / 2;
-
-  // Jede Fläche unten: Linie links = hinauf, Linie rechts = hinunter (symmetrisch zur Mitte)
-  const FLOWS = [
-    { key: 'land',   up: true,  x: cx('land') - OFF,  line: '#4CAF50', fill: '#4CAF50' },
-    { key: 'land',   up: false, x: cx('land') + OFF,  line: '#74b6ef', fill: '#90CAF9', darkText: true },
-    { key: 'ocean',  up: true,  x: cx('ocean') - OFF, line: '#2196F3', fill: '#2196F3' },
-    { key: 'ocean',  up: false, x: cx('ocean') + OFF, line: '#74b6ef', fill: '#90CAF9', darkText: true },
-    { key: 'fossil', up: true,  x: cx('fossil'),      line: '#FF9800', fill: '#FF9800', fossil: true }
-  ];
+  const STYLE = {
+    atmosphere: { top: '#aad7fc', bot: '#86c3f6', dark: true },
+    land:   { top: '#5fbd63', bot: '#43a047' },
+    ocean:  { top: '#41a5f5', bot: '#1e88e5' },
+    fossil: { top: '#ffa82e', bot: '#fb8c00' }
+  };
+  const LOWER = ['land', 'ocean', 'fossil'];
 
   // ---------- Zustand ----------
   const state = { running: false, year: 0, interval: 1000, acc: 0, sim: 0, values: { ...START } };
   const shown = { ...START };
   const tweens = {};
   let particles = [];
+  let L, REG, FLOWS, yTop, yBot, gParticles, mode = '';
+  const valEl = {};
 
   // ---------- DOM ----------
   const $ = id => document.getElementById(id);
@@ -156,35 +156,66 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   };
 
   // ---------- Szene aufbauen ----------
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const defs = el('defs', {}, svg);
-  const sh = el('filter', { id: 'sh', x: '-10%', y: '-10%', width: '120%', height: '135%' }, defs);
-  el('feDropShadow', { dx: 0, dy: 5, stdDeviation: 7, 'flood-color': '#0b1f33', 'flood-opacity': 0.16 }, sh);
-  for (const [k, r] of Object.entries(REG)) {
-    const g = el('linearGradient', { id: 'g-' + k, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    el('stop', { offset: '0%', 'stop-color': r.top }, g);
-    el('stop', { offset: '100%', 'stop-color': r.bot }, g);
-  }
+  function build(m) {
+    mode = m;
+    L = LAYOUTS[m];
+    const BW = (L.W - 2 * L.M - 2 * L.GAP) / 3;
+    const lowY = L.atmY + L.atmH + L.between;
+    const H = lowY + L.lowH + L.atmY;
+    REG = { atmosphere: { x: L.M, y: L.atmY, w: L.W - 2 * L.M, h: L.atmH } };
+    LOWER.forEach((k, i) => { REG[k] = { x: L.M + i * (BW + L.GAP), y: lowY, w: BW, h: L.lowH }; });
+    const cx = k => REG[k].x + REG[k].w / 2;
+    yTop = L.atmY + L.atmH; yBot = lowY;
 
-  const gLines = el('g', {}, svg), gRegions = el('g', {}, svg), gParticles = el('g', {}, svg);
+    // Linie links = hinauf, Linie rechts = hinunter, symmetrisch zur Mitte der unteren Fläche
+    FLOWS = [
+      { key: 'land',   up: true,  x: cx('land') - L.OFF,  line: '#4CAF50', fill: '#4CAF50' },
+      { key: 'land',   up: false, x: cx('land') + L.OFF,  line: '#74b6ef', fill: '#90CAF9', darkText: true },
+      { key: 'ocean',  up: true,  x: cx('ocean') - L.OFF, line: '#2196F3', fill: '#2196F3' },
+      { key: 'ocean',  up: false, x: cx('ocean') + L.OFF, line: '#74b6ef', fill: '#90CAF9', darkText: true },
+      { key: 'fossil', up: true,  x: cx('fossil'),        line: '#FF9800', fill: '#FF9800', fossil: true }
+    ];
 
-  const yTop = ATM.y + ATM.h, yBot = LOW_Y;
-  for (const f of FLOWS) {
-    el('line', { x1: f.x, y1: yTop, x2: f.x, y2: yBot, stroke: f.line, 'stroke-width': 6, 'stroke-linecap': 'round' }, gLines);
-    const [a, b] = f.up ? [yBot, yTop] : [yTop, yBot];
-    el('line', { x1: f.x, y1: a, x2: f.x, y2: b, class: 'flowdash' + (f.fossil ? ' fossil' : '') }, gLines);
-  }
+    svg.textContent = '';
+    particles = [];
+    svg.setAttribute('viewBox', `0 0 ${L.W} ${H}`);
 
-  const valEl = {};
-  for (const [k, r] of Object.entries(REG)) {
-    const g = el('g', {}, gRegions);
-    el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 16, fill: `url(#g-${k})`, filter: 'url(#sh)' }, g);
-    el('rect', { x: r.x + 1, y: r.y + 1, width: r.w - 2, height: r.h - 2, rx: 15, fill: 'none', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1.5 }, g);
-    const tone = r.dark ? 'dark-text' : 'light-text';
-    const ny = k === 'atmosphere' ? r.y + 54 : r.y + 122;
-    const name = el('text', { x: cx(k), y: ny, 'text-anchor': 'middle', class: `rname ${tone}${k === 'atmosphere' ? ' atm-name' : ''}` }, g);
-    name.textContent = r.name;
-    valEl[k] = el('text', { x: cx(k), y: ny + 36, 'text-anchor': 'middle', class: `rval ${tone}` }, g);
+    const defs = el('defs', {}, svg);
+    const sh = el('filter', { id: 'sh', x: '-10%', y: '-10%', width: '120%', height: '135%' }, defs);
+    el('feDropShadow', { dx: 0, dy: 4, stdDeviation: 6, 'flood-color': '#0b1f33', 'flood-opacity': 0.16 }, sh);
+    for (const [k, c] of Object.entries(STYLE)) {
+      const g = el('linearGradient', { id: 'g-' + k, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      el('stop', { offset: '0%', 'stop-color': c.top }, g);
+      el('stop', { offset: '100%', 'stop-color': c.bot }, g);
+    }
+
+    const gLines = el('g', {}, svg), gRegions = el('g', {}, svg);
+    gParticles = el('g', {}, svg);
+
+    for (const f of FLOWS) {
+      el('line', { x1: f.x, y1: yTop, x2: f.x, y2: yBot, stroke: f.line, 'stroke-width': L.line, 'stroke-linecap': 'round' }, gLines);
+      const [a, b] = f.up ? [yBot, yTop] : [yTop, yBot];
+      el('line', { x1: f.x, y1: a, x2: f.x, y2: b, class: 'flowdash' + (f.fossil ? ' fossil' : '') }, gLines);
+    }
+
+    for (const [k, r] of Object.entries(REG)) {
+      const g = el('g', {}, gRegions);
+      el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 14, fill: `url(#g-${k})`, filter: 'url(#sh)' }, g);
+      el('rect', { x: r.x + 1, y: r.y + 1, width: r.w - 2, height: r.h - 2, rx: 13, fill: 'none', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1.5 }, g);
+      const tone = STYLE[k].dark ? 'dark-text' : 'light-text';
+      const atm = k === 'atmosphere';
+      const lines = L.names[k];
+      // Bei zweizeiligen Namen rückt die erste Zeile nach oben, damit der Wert an derselben Stelle bleibt
+      let y = atm ? r.y + L.atmNameY : r.y + L.nameY - (lines.length - 1) * L.lineGap;
+      for (const line of lines) {
+        const t = el('text', { x: cx(k), y, 'text-anchor': 'middle', 'font-size': atm ? L.atmName : L.name, class: `rname ${tone}` }, g);
+        t.textContent = line;
+        y += L.lineGap;
+      }
+      const vy = (atm ? r.y + L.atmNameY : r.y + L.nameY) + L.valGap;
+      valEl[k] = el('text', { x: cx(k), y: vy, 'text-anchor': 'middle', 'font-size': L.val, class: `rval ${tone}` }, g);
+    }
+    renderValues();
   }
 
   // ---------- Anzeige ----------
@@ -206,13 +237,22 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
 
   // ---------- Kugeln ----------
   function spawn(f, amount) {
-    const yAtm = yTop - DEPTH, yLow = yBot + DEPTH;
+    const yAtm = yTop - L.DEPTH, yLow = yBot + L.DEPTH;
     const y0 = f.up ? yLow : yAtm, y1 = f.up ? yAtm : yLow;
     const g = el('g', { transform: `translate(${f.x},${y0})`, opacity: 0 }, gParticles);
-    el('circle', { cx: 0, cy: 3, r: PR, fill: '#0b1f33', 'fill-opacity': 0.16 }, g);
-    el('circle', { cx: 0, cy: 0, r: PR, fill: f.fill, stroke: '#fff', 'stroke-width': 2.5 }, g);
-    const t = el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'ptxt' + (f.darkText ? ' dark' : '') }, g);
-    t.textContent = fmt(amount) + ' Gt';
+    el('circle', { cx: 0, cy: 3, r: L.PR, fill: '#0b1f33', 'fill-opacity': 0.16 }, g);
+    el('circle', { cx: 0, cy: 0, r: L.PR, fill: f.fill, stroke: '#fff', 'stroke-width': 2.5 }, g);
+    const cls = 'ptxt' + (f.darkText ? ' dark' : '');
+    if (L.twoLine) {
+      // Auf dem Handy: Zahl gross, «Gt» darunter
+      const t1 = el('text', { x: 0, y: -4, 'text-anchor': 'middle', 'font-size': L.ptxt + 1, class: cls }, g);
+      t1.textContent = fmt(amount);
+      const t2 = el('text', { x: 0, y: 11, 'text-anchor': 'middle', 'font-size': L.ptxt - 2, class: cls }, g);
+      t2.textContent = 'Gt';
+    } else {
+      const t = el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.ptxt, class: cls }, g);
+      t.textContent = fmt(amount) + ' Gt';
+    }
     particles.push({ g, x: f.x, y0, y1, born: state.sim, dur: Math.min(1500, state.interval * 0.85) });
   }
 
@@ -294,8 +334,13 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   };
   speed.addEventListener('input', readSpeed);
 
+  // Layout wechseln, wenn die Breite die Grenze überschreitet
+  const pick = () => (stage.clientWidth < 600 ? 'narrow' : 'wide');
+  const ro = new ResizeObserver(() => { const m = pick(); if (m !== mode) build(m); });
+  ro.observe(stage);
+
   readSpeed();
-  renderValues();
+  build(pick());
   requestAnimationFrame(frame);
 }
 </script>
