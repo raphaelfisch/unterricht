@@ -1032,9 +1032,9 @@
         }
         .selection-bar.active { display: flex; }
         body.day-mode .selection-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
-        #selectionInfo { padding: 0 10px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        #selectionInfo { padding: 0 10px; white-space: nowrap; font-weight: 600; }
         .selection-bar .btn { background: transparent; border-color: transparent; color: white; padding: 8px 12px; }
-        .selection-bar .btn.active, .selection-bar #selectionEdit { background: var(--mint); color: var(--board-deep); }
+        .selection-bar .btn.active { background: var(--mint); color: var(--board-deep); }
         .selection-bar #selectionDelete { color: #ffb3bd; }
         .task-tools { display: none; gap: 8px; }
         .task-tools.active { display: flex; }
@@ -1071,7 +1071,6 @@
             .step-row { grid-template-columns: 22px minmax(0, 1fr) 60px 28px; gap: 6px; }
             .step-row .step-lessons { padding: 8px 6px; }
             .task-name { font-size: 15px; }
-            #selectionInfo { display: none; }
             .selection-bar .btn { padding: 8px 9px; }
         }
     </style>
@@ -1129,8 +1128,6 @@
 
         <div class="selection-bar" id="selectionBar">
             <span id="selectionInfo"></span>
-            <button class="btn" id="selectionEdit">Bearbeiten</button>
-            <button class="btn" id="selectionMulti" aria-pressed="false">Mehrere auswählen</button>
             <button class="btn" id="selectionDelete">Löschen</button>
             <button class="btn" id="selectionClose" aria-label="Auswahl aufheben"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
@@ -1542,11 +1539,11 @@
             <h3>Aufgaben</h3>
             <dl>
                 <dt>Neu</dt><dd><span class="only-mouse">«+ Aufgabe» oben, oder Doppelklick auf die Stelle im Plan</span><span class="only-touch">«+ Aufgabe» oben, oder lange auf die Stelle im Plan drücken</span></dd>
-                <dt>Ändern</dt><dd><span class="only-mouse">Doppelklick auf die Aufgabe</span><span class="only-touch">Aufgabe antippen, dann «Bearbeiten»</span></dd>
+                <dt>Ändern</dt><dd><span class="only-mouse">Aufgabe anklicken</span><span class="only-touch">Aufgabe antippen</span></dd>
                 <dt>Verschieben</dt><dd><span class="only-mouse">Mit der Maus ziehen</span><span class="only-touch">Finger auf der Aufgabe halten, dann ziehen</span></dd>
-                <dt>Dauer</dt><dd><span class="only-mouse">Am linken oder rechten Rand ziehen</span><span class="only-touch">Aufgabe antippen, dann an den Griffen links und rechts ziehen</span></dd>
-                <dt>Mehrere</dt><dd><span class="only-mouse">Umschalttaste halten und Aufgaben anklicken, dann zusammen verschieben oder löschen</span><span class="only-touch">Aufgabe antippen, «Mehrere auswählen», weitere antippen, dann zusammen verschieben oder löschen</span></dd>
-                <dt>Löschen</dt><dd><span class="only-mouse">Aufgabe anklicken, dann «Löschen»</span><span class="only-touch">Aufgabe antippen, dann «Löschen»</span></dd>
+                <dt>Dauer</dt><dd><span class="only-mouse">Am linken oder rechten Rand ziehen</span><span class="only-touch">Aufgabe lange halten und loslassen, dann an den Griffen links und rechts ziehen</span></dd>
+                <dt>Mehrere</dt><dd><span class="only-mouse">Umschalttaste halten und Aufgaben anklicken, dann eine davon ziehen: Alle bewegen sich mit</span><span class="only-touch">Aufgabe lange halten und loslassen, weitere antippen, dann eine davon halten und ziehen: Alle bewegen sich mit</span></dd>
+                <dt>Löschen</dt><dd><span class="only-mouse">Aufgabe anklicken, dann unten «Löschen»</span><span class="only-touch">Aufgabe antippen, dann unten «Löschen»</span></dd>
             </dl>
             <h3>Bereiche und Deadlines</h3>
             <dl>
@@ -2647,10 +2644,6 @@
                 el.appendChild(handle);
             });
 
-            el.addEventListener('dblclick', e => {
-                e.stopPropagation();
-                openBlockModal(block.id);
-            });
             el.addEventListener('click', e => handleBlockClick(e, block));
             el.addEventListener('pointerdown', e => startGesture(e, 'block', block, el));
 
@@ -2712,11 +2705,9 @@
 
     // ========== AUSWAHL ==========
     const selectedIds = new Set();
-    let multiSelect = false; // Finger: jedes Antippen fügt hinzu statt zu ersetzen
 
     function refreshSelection() {
         [...selectedIds].forEach(id => { if (!getBlockById(id)) selectedIds.delete(id); });
-        if (!selectedIds.size) multiSelect = false;
         document.querySelectorAll('.block').forEach(el =>
             el.classList.toggle('selected', selectedIds.has(parseInt(el.dataset.blockId))));
 
@@ -2724,11 +2715,7 @@
         document.body.classList.toggle('has-selection', count > 0);
         document.getElementById('selectionBar').classList.toggle('active', count > 0);
         document.getElementById('selectionInfo').textContent =
-            count === 1 ? getBlockById([...selectedIds][0]).title : `${count} Aufgaben`;
-        document.getElementById('selectionEdit').style.display = count === 1 ? '' : 'none';
-        document.getElementById('selectionMulti').classList.toggle('active', multiSelect);
-        document.getElementById('selectionMulti').textContent = multiSelect ? 'Weitere antippen' : 'Mehrere auswählen';
-        document.getElementById('selectionMulti').setAttribute('aria-pressed', multiSelect);
+            count === 1 ? `1 markiert, weitere ${touchMode ? 'antippen' : 'anklicken'}` : `${count} markiert`;
     }
 
     function clearSelection() {
@@ -2736,14 +2723,10 @@
         refreshSelection();
     }
 
+    /** Klick öffnet die Details. Ist schon etwas markiert (Umschalttaste oder langes Halten), markiert er weitere. */
     function handleBlockClick(e, block) {
-        const toggle = e.shiftKey || (touchMode && multiSelect);
-        if (toggle) {
-            if (!selectedIds.delete(block.id)) selectedIds.add(block.id);
-        } else if (touchMode || !selectedIds.has(block.id)) {
-            selectedIds.clear();
-            selectedIds.add(block.id);
-        }
+        if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !selectedIds.size) return openBlockModal(block.id);
+        if (!selectedIds.delete(block.id)) selectedIds.add(block.id);
         refreshSelection();
     }
 
@@ -2932,11 +2915,19 @@
 
     function handlePointerUp(e) {
         if (!gesture || e.pointerId !== gesture.pointerId) return;
-        const { active, type, item, target, moving } = endGesture();
-        if (!active || !target) return;
+        const { active, type, item, target, moving, isTouch } = endGesture();
+        if (!active || (type === 'resize' && !target && !isTouch)) return;
 
         suppressClick = true; // das Loslassen ist kein Antippen
         setTimeout(() => suppressClick = false, 50);
+        if (type === 'block' && isTouch && (!target || (!target.days && !target.rowDelta))) {
+            // lange gehalten, aber nicht gezogen: markieren
+            selectedIds.add(item.id);
+            render();
+            refreshSelection();
+            return;
+        }
+        if (!target) return render();
 
         if (type === 'resize') {
             item.startDayIndex = target.start;
@@ -3033,8 +3024,6 @@
         initLongPress();
 
         const on = (id, handler) => document.getElementById(id).addEventListener('click', handler);
-        on('selectionEdit', () => openBlockModal([...selectedIds][0]));
-        on('selectionMulti', () => { multiSelect = !multiSelect; refreshSelection(); });
         on('selectionDelete', deleteSelected);
         on('selectionClose', clearSelection);
         setTouchMode(touchMode);
@@ -3577,9 +3566,11 @@
         closeModal('settingsModal');
     }
 
+    let modalOpenedAt = 0;
     let modalChanged = false; // im offenen Fenster wurde etwas eingegeben
     const openModal = id => {
         modalChanged = false;
+        modalOpenedAt = performance.now();
         document.getElementById(id).classList.add('active');
     };
     const closeModal = id => document.getElementById(id).classList.remove('active');
@@ -3594,6 +3585,12 @@
 
     function initModalClosing() {
         document.querySelectorAll('.modal-overlay:not(#welcomeModal):not(#askModal)').forEach(overlay => {
+            // Wer aus Gewohnheit doppelklickt, trifft mit dem zweiten Klick schon das neue Fenster
+            ['mousedown', 'click'].forEach(type => overlay.addEventListener(type, e => {
+                if (e.detail < 2 || performance.now() - modalOpenedAt > 500) return;
+                e.stopPropagation();
+                e.preventDefault();
+            }, true));
             let pressedOutside = false; // Text markieren und daneben loslassen schliesst nicht
             overlay.addEventListener('pointerdown', e => pressedOutside = e.target === overlay);
             overlay.addEventListener('click', e => {
