@@ -2379,6 +2379,18 @@
         document.getElementById('weekRows').appendChild(band);
     }
 
+    let lastShownDate = null;
+
+    /** Beim Öffnen: zur aktuellen Woche bzw. zum heutigen Tag springen, sofern im Plan. */
+    function jumpToToday() {
+        lastShownDate = localToday();
+        const today = todayIndex();
+        if (today === null) return;
+        dayViewOffset = Math.max(0, Math.min(WEEKS_COUNT - DAY_VIEW_WEEKS, Math.floor(today / DAYS_PER_WEEK)));
+        render();
+        scrollToToday();
+    }
+
     /** Holt die aktuelle Woche ins Bild, wenn sie seitlich ausserhalb liegt. */
     function scrollToToday() {
         const today = todayIndex();
@@ -3684,6 +3696,7 @@
         closeModal('welcomeModal');
         saveToLocalStorage();
         render();
+        jumpToToday();
         if (!handle) return;
         const link = addLink(handle, text, planContent());
         await linkStore.put(link);
@@ -3736,6 +3749,7 @@
         closeModal('welcomeModal');
         saveToLocalStorage();
         render();
+        jumpToToday();
     }
 
     function initPlanFile() {
@@ -3833,7 +3847,12 @@
         on('cancelPlanBtn', () => closeModal('planModal'));
         on('undoBtn', undo);
         on('reminderClose', () => { remindersHidden = true; render(); });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && !gesture) render(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || gesture) return;
+            render();
+            // Blieb der Tab über Nacht offen, gilt ein neuer Tag
+            if (lastShownDate !== localToday()) jumpToToday();
+        });
         on('redoBtn', redo);
         on('dayNavPrev', () => navigateDayView(-1));
         on('dayNavNext', () => navigateDayView(1));
@@ -3939,7 +3958,7 @@
         document.getElementById('homeLink').hidden = !(location.protocol.startsWith('http') && location.pathname.includes('/pu/'));
         initPlanFile();
         render();
-        scrollToToday();
+        jumpToToday();
         updateSaveStatus();
         if (isFirstStart) openModal('welcomeModal');
         else restoreLink();
