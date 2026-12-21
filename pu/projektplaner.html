@@ -648,6 +648,13 @@
             background: #dc2626;
         }
 
+        /* ALPEN */
+        .done-line { margin: -4px 0 14px; font-weight: 600; }
+        .step-head { display: flex; justify-content: space-between; margin: 8px 40px 4px 28px; font-size: 13px; font-weight: 600; }
+        textarea.step-text { display: block; min-height: 0; resize: none; overflow: hidden; line-height: 1.3; font-family: inherit; }
+        .alpen .rule { padding: 8px 12px; border-left: 4px solid var(--mint); background: var(--hover-color); color: var(--text-color); }
+        #alpenTotal { color: var(--text-color); }
+
         /* Hilfe, Freie Tage, Einstellungen */
         .modal-head { position: sticky; top: -24px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -24px -24px 8px; padding: 14px 14px 10px 24px; background: white; }
         .modal .modal-head h2 { margin: 0; }
@@ -926,9 +933,9 @@
         .alpen h3 { margin-bottom: 6px; font-size: 17px; line-height: 34px; }
         .alpen p { margin-bottom: 8px; font-size: 14px; line-height: 1.4; color: var(--secondary-color); }
         .alpen .form-group { margin-bottom: 12px; }
-        .alpen-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        .alpen-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
         .step-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 72px 32px; gap: 8px; align-items: center; margin-bottom: 8px; }
-        .step-row input:not([type=checkbox]), .alpen-row input { width: 100%; padding: 8px 10px; border: 1px solid #8ba5a0; border-radius: 6px; font-size: 16px; }
+        .step-row input:not([type=checkbox]), .step-row textarea, .alpen-row input { width: 100%; padding: 8px 10px; border: 1px solid #8ba5a0; border-radius: 6px; font-size: 16px; }
         .alpen-row input { width: 90px; }
         .step-row input[type=checkbox], .check-line input { width: 20px; height: 20px; accent-color: var(--board); }
         .step-remove { height: 32px; border: 0; border-radius: 4px; background: none; color: var(--secondary-color); font-size: 15px; cursor: pointer; }
@@ -1192,6 +1199,7 @@
                     <label for="blockTitle">Titel</label>
                     <input type="text" id="blockTitle" required>
                 </div>
+                <label class="check-line done-line" id="doneLine"><input type="checkbox" id="blockDone"> Aufgabe erledigt</label>
                 <div class="tabs" role="tablist">
                     <button type="button" role="tab" id="tabBasics" aria-controls="panelBasics">Zeit und Notizen</button>
                     <button type="button" role="tab" id="tabAlpen" aria-controls="panelAlpen">Planen mit ALPEN</button>
@@ -1260,8 +1268,9 @@
                     <section class="alpen">
                         <span class="alpen-letter" aria-hidden="true">A</span>
                         <div>
-                            <h3>Aufgaben notieren</h3>
-                            <p>Welche kleinen Schritte braucht es? Schätze rechts, wie viele Lektionen jeder dauert.</p>
+                            <h3>Alles aufschreiben</h3>
+                            <p>Welche kleinen Schritte braucht es? Kreuze an, was fertig ist.</p>
+                            <div class="step-head" aria-hidden="true"><span>Schritt</span><span>Lektionen</span></div>
                             <div id="stepList"></div>
                             <button type="button" class="btn" id="addStepBtn">+ Schritt</button>
                         </div>
@@ -1277,10 +1286,10 @@
                         <span class="alpen-letter" aria-hidden="true">P</span>
                         <div>
                             <h3><label for="alpenBuffer">Puffer einplanen</label></h3>
-                            <p>Reserve für Unerwartetes, in Lektionen.</p>
+                            <p>Wie viele Lektionen Reserve brauchst du, falls etwas länger dauert?</p>
+                            <p class="rule"><b>Regel 60:40.</b> Verplane nur 60 % der Zeit und lass 40 % frei. Beispiel: 6 Lektionen Arbeit, 4 Lektionen Puffer.</p>
                             <div class="alpen-row">
-                                <input type="number" id="alpenBuffer" min="0" step="0.5">
-                                <button type="button" class="btn" id="bufferSuggest"></button>
+                                <input type="number" id="alpenBuffer" min="0" step="0.5" aria-describedby="alpenTotal"><span>Lektionen</span>
                             </div>
                             <p id="alpenTotal"></p>
                         </div>
@@ -1310,15 +1319,17 @@
                         <span class="alpen-letter" aria-hidden="true">N</span>
                         <div>
                             <h3>Nachkontrolle</h3>
-                            <label class="check-line"><input type="checkbox" id="blockDone"> Aufgabe erledigt</label>
+                            <p id="reviewLater">Kommt am Schluss: Kreuze oben «Aufgabe erledigt» an, dann erscheinen hier zwei Fragen.</p>
+                            <div id="reviewFields">
                             <div class="form-group">
-                                <label for="alpenActual">Wirklich gebraucht (Lektionen)</label>
+                                <label for="alpenActual">Wie viele Lektionen hast du wirklich gebraucht?</label>
                                 <input type="number" id="alpenActual" min="0" step="0.5">
                                 <small id="alpenDiff"></small>
                             </div>
                             <div class="form-group">
                                 <label for="alpenReview">Was machst du nächstes Mal gleich oder anders?</label>
                                 <textarea id="alpenReview"></textarea>
+                            </div>
                             </div>
                         </div>
                     </section>
@@ -3174,6 +3185,7 @@
             document.getElementById('panel' + tab).classList.toggle('active', tab === name);
             document.getElementById('tab' + tab).setAttribute('aria-selected', tab === name);
         });
+        fitSteps();
     }
 
     const readNumber = id => {
@@ -3182,13 +3194,27 @@
     };
     const lessons = n => `${String(Math.round(n * 10) / 10).replace('.', ',')} ${n === 1 ? 'Lektion' : 'Lektionen'}`;
 
+    /** Schrittfeld so hoch wie sein Text, damit nichts abgeschnitten ist. */
+    function fitStep(field) {
+        field.style.height = 'auto';
+        if (field.scrollHeight) field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+    }
+    const fitSteps = () => document.querySelectorAll('.step-text').forEach(fitStep);
+
+    /** Fragen der Nachkontrolle erst zeigen, wenn die Aufgabe erledigt ist. */
+    function updateReview() {
+        const done = document.getElementById('blockDone').checked;
+        document.getElementById('reviewLater').style.display = done ? 'none' : '';
+        document.getElementById('reviewFields').style.display = done ? '' : 'none';
+    }
+
     function addStep(step = { text: '', lessons: null, done: false }, focus = false) {
         const row = document.createElement('div');
         row.className = 'step-row';
         row.innerHTML = `
             <input type="checkbox" class="step-done" aria-label="Schritt erledigt">
-            <input type="text" class="step-text" maxlength="120" placeholder="Schritt" aria-label="Schritt" autocomplete="off">
-            <input type="number" class="step-lessons" min="0" step="0.5" placeholder="Lekt." aria-label="Geschätzte Lektionen">
+            <textarea class="step-text" rows="1" maxlength="120" placeholder="z.B. Material holen" aria-label="Schritt" autocomplete="off"></textarea>
+            <input type="number" class="step-lessons" min="0" step="0.5" placeholder="z.B. 1" aria-label="Geschätzte Lektionen">
             <button type="button" class="step-remove" aria-label="Schritt entfernen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>`;
         const text = row.querySelector('.step-text');
         row.querySelector('.step-done').checked = !!step.done;
@@ -3202,14 +3228,16 @@
             const next = row.nextElementSibling;
             next ? next.querySelector('.step-text').focus() : addStep(undefined, true);
         });
+        text.addEventListener('input', () => fitStep(text));
         document.getElementById('stepList').appendChild(row);
+        fitStep(text);
         if (focus) text.focus();
     }
 
     const readSteps = () => [...document.querySelectorAll('#stepList .step-row')].map(row => {
         const value = parseFloat(row.querySelector('.step-lessons').value);
         return {
-            text: row.querySelector('.step-text').value.trim(),
+            text: row.querySelector('.step-text').value.replace(/\s+/g, ' ').trim(),
             lessons: Number.isFinite(value) && value >= 0 ? value : null,
             done: row.querySelector('.step-done').checked
         };
@@ -3222,15 +3250,15 @@
         const actual = readNumber('alpenActual');
         const planned = estimate + (buffer || 0);
         document.getElementById('alpenLength').textContent = estimate
-            ? `Alle Schritte zusammen: ${lessons(estimate)}.`
-            : 'Trage oben bei den Schritten die Lektionen ein, dann steht hier die Summe.';
-        // 60:40 = 60 % der Zeit verplanen, 40 % frei lassen
-        const suggestion = Math.round(estimate / 0.6 * 0.4 * 2) / 2;
-        const button = document.getElementById('bufferSuggest');
-        button.style.display = estimate && suggestion !== buffer ? '' : 'none';
-        button.textContent = `Vorschlag übernehmen: ${String(suggestion).replace('.', ',')} (Regel 60:40)`;
-        button.onclick = () => { document.getElementById('alpenBuffer').value = suggestion; updateAlpen(); };
-        document.getElementById('alpenTotal').textContent = planned ? `Mit Puffer geplant: ${lessons(planned)}.` : '';
+            ? `Deine Schritte brauchen zusammen ${lessons(estimate)}.`
+            : 'Schätze oben bei jedem Schritt, wie viele Lektionen er dauert. Hier steht dann die Summe.';
+        // 60:40 = 60 % der Zeit verplanen, 40 % frei lassen. Rückmeldung erst zur eigenen Schätzung.
+        const rule = Math.round(estimate / 0.6 * 0.4 * 2) / 2;
+        document.getElementById('alpenTotal').textContent = buffer === null || !estimate ? ''
+            : `Mit Puffer: ${lessons(planned)}. ` + (
+                buffer < rule - 0.5 ? `Das ist knapp. Nach der Regel wären es etwa ${lessons(rule)} Puffer.`
+                : buffer > rule + 0.5 ? `Das ist viel Reserve. Nach der Regel wären es etwa ${lessons(rule)} Puffer.`
+                : 'Das passt zur Regel 60:40.');
         const diff = actual === null || !planned ? null : actual - planned;
         document.getElementById('alpenDiff').textContent = diff === null ? ''
             : diff === 0 ? 'Genau wie geplant.'
@@ -3248,6 +3276,8 @@
         document.getElementById('alpenActual').value = alpen.actual ?? '';
         document.getElementById('alpenReview').value = alpen.review || '';
         document.getElementById('blockDone').checked = !!(block && block.done);
+        document.getElementById('doneLine').style.display = block ? '' : 'none'; // eine neue Aufgabe ist nie schon fertig
+        updateReview();
         updateAlpen();
     }
 
@@ -3327,6 +3357,7 @@
         };
 
         openModal('blockModal');
+        fitSteps();
     }
 
     function saveBlock(blockId) {
@@ -4237,6 +4268,12 @@
         on('tabAlpen', () => showBlockTab('Alpen'));
         on('addStepBtn', () => addStep(undefined, true));
         on('panelAlpen', updateAlpen, 'input');
+        on('blockDone', e => {
+            updateReview();
+            if (!e.target.checked) return;
+            showBlockTab('Alpen');
+            document.getElementById('reviewFields').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }, 'change');
         on('cancelBlockBtn', () => closeModal('blockModal'));
         on('cancelTaskBtn', () => closeModal('taskModal'));
         on('cancelDeadlineBtn', () => closeModal('deadlineModal'));
