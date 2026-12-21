@@ -287,7 +287,7 @@
             height: var(--header-height);
             display: grid;
             grid-auto-flow: column;
-            grid-auto-columns: 1fr;
+            grid-auto-columns: minmax(var(--cell-min, 80px), 1fr);
             position: sticky;
             top: 0;
             background: white;
@@ -297,7 +297,7 @@
         }
 
         .week-cell-header {
-            min-width: 80px;
+            min-width: 0;
             border-right: 1px solid var(--border-color);
             text-align: center;
             font-size: 12px;
@@ -337,22 +337,16 @@
             height: var(--row-height);
             display: grid;
             grid-auto-flow: column;
-            grid-auto-columns: 1fr;
+            grid-auto-columns: minmax(var(--cell-min, 80px), 1fr);
             border-bottom: 1px solid var(--border-color);
             position: relative;
         }
 
         .week-cell {
-            min-width: 80px;
+            min-width: 0;
             border-right: 1px solid var(--border-color);
             position: relative;
             cursor: pointer;
-        }
-
-        /* Day view cells are narrower */
-        body.day-mode .week-cell,
-        body.day-mode .week-cell-header {
-            min-width: 40px;
         }
 
         .week-cell:hover {
@@ -409,6 +403,27 @@
         .block.overlapping {
             opacity: 0.75;
         }
+
+        /* Zoom: je schmaler die Spalten, desto knapper der Kopf */
+        .week-header.mid .week-number { font-size: 13px; line-height: 1.4; }
+        .week-header.mid .week-sub, .week-header.mid .week-dates { font-size: 11px; }
+        .week-header.tight .week-number { font-size: 12px; line-height: 1.4; }
+        .week-header.tight .week-sub, .week-header.tight .week-dates { display: none; }
+        .week-header.mid .today .week-number { padding: 0 3px; }
+        .week-header.tight .today .week-number { padding: 0 1px; min-width: 10px; }
+        .week-header.tight .week-span { top: 28px; overflow: hidden; white-space: nowrap; }
+        .week-header.tight .cell-label { display: flex; justify-content: center; }
+        .week-header.tight { overflow-x: clip; }
+        .week-header.tight .today { z-index: 1; }
+        /* Tippflächen am Rand sollen den Plan nicht breiter machen */
+        body.touch .week-rows { overflow-x: clip; }
+        .month-span { box-sizing: border-box; border-left: 1px solid #38545a; }
+        .block.tiny { padding: 0; }
+        .block.tiny .block-content { visibility: hidden; }
+        .block.tiny::before { width: 4px; }
+        .week-grid-container { touch-action: pan-x pan-y; }
+
+        @media (max-width: 380px) { .view-toggle .btn, .create-group .btn { padding-left: 5px; padding-right: 5px; font-size: 13px; } }
 
         body.day-mode .in-weeks, body:not(.day-mode) .in-days { display: none; }
 
@@ -1086,8 +1101,10 @@
             .history-group { position: absolute; top: 10px; right: 82px; }
             #menuBtn { position: absolute; top: 10px; right: 6px; }
             .toolbar-buttons { flex-wrap: wrap; justify-content: space-between; gap: 8px 6px; }
-            .view-toggle .btn { min-width: 0; padding: 6px 9px; }
-            .create-group .btn { padding: 8px 9px; }
+            .view-toggle { gap: 2px; }
+            .view-toggle .btn { min-width: 0; padding: 6px 7px; }
+            .view-toggle .long { display: none; }
+            .create-group .btn { padding: 8px 7px; }
             .day-nav-toolbar { order: 3; width: 100%; justify-content: space-between; }
             .reminder-bar { padding: 6px 10px; }
             .task-row, .task-column-header, .add-task { padding-left: 10px; }
@@ -1134,6 +1151,7 @@
                 <div class="view-toggle">
                     <button class="btn active" id="weekViewBtn">Wochen</button>
                     <button class="btn" id="dayViewBtn">Tage</button>
+                    <button class="btn" id="wholePlanBtn" title="Ganzer Plan auf einen Blick" aria-label="Ganzer Plan"><span class="long">Ganzer </span>Plan</button>
                 </div>
                 <div class="day-nav-toolbar">
                     <button id="dayNavPrev" aria-label="Eine Woche zurück"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
@@ -1562,6 +1580,7 @@
             <li><span class="shortcut">Doppelklick</span> auf Bereich: Umbenennen</li>
             <li><span class="shortcut">Ziehen</span> Aufgabe verschieben</li>
             <li><span class="shortcut">Rand ziehen</span> Dauer ändern</li>
+            <li><span class="shortcut">Ctrl+Mausrad</span> über dem Zeitplan: zoomen («Wochen» und «Tage» stellen die normale Grösse wieder her)</li>
             <li><span class="shortcut">Rechtsklick</span> oben auf eine Woche oder einen Tag: Ferien, Feiertag oder anderen freien Tag eintragen</li>
             <li><span class="shortcut">Shift+Klick</span> Mehrere Aufgaben auswählen</li>
             <li><span class="shortcut">Ctrl+S</span> Speichern, <span class="shortcut">Ctrl+O</span> Öffnen</li>
@@ -1574,6 +1593,7 @@
             <li><span class="shortcut">Antippen</span> Aufgabe auswählen, Bereich oder Deadline öffnen</li>
             <li><span class="shortcut">Halten + ziehen</span> Aufgabe oder Deadline verschieben</li>
             <li><span class="shortcut">Mehrere auswählen</span> danach weitere Aufgaben antippen, dann zusammen verschieben oder löschen</li>
+            <li><span class="shortcut">Zwei Finger</span> auf- oder zuziehen: Zeitplan zoomen</li>
             <li><span class="shortcut">Griffe ziehen</span> Dauer der ausgewählten Aufgabe ändern</li>
             <li><span class="shortcut">Lange drücken</span> auf freie Stelle: Aufgabe oder Deadline einfügen</li>
             <li><span class="shortcut">Lange drücken</span> oben auf eine Woche oder einen Tag: Ferien, Feiertag oder anderen freien Tag eintragen</li>
@@ -1617,6 +1637,8 @@
     let weekLabelMode = 'kw';     // 'kw' | 'sw' | 'kw-sw' | 'sw-kw' (zweites klein in Klammern)
     let schoolWeekStart = null;   // Nummer der ersten Schulwoche im Plan
     let viewMode = 'weeks';
+    // Zoom: kleinste Spaltenbreite in Pixeln, null = normal, 0 = alles auf den Bildschirm
+    let cellZoom = { weeks: null, days: null };
     let dayViewOffset = 0;
 
     // ========== SPEICHER & RÜCKFRAGEN ==========
@@ -1870,14 +1892,109 @@
         return viewMode === 'weeks' ? WEEKS_COUNT : DAY_VIEW_CELLS;
     }
 
+    const NORMAL_CELL = { weeks: 80, days: 40 };
+    const MAX_CELL = { weeks: 320, days: 160 };
+    const MONTHS = ['Jan', 'Feb', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug', 'Sept', 'Okt', 'Nov', 'Dez'];
+
+    const minCellWidth = () => cellZoom[viewMode] === null ? NORMAL_CELL[viewMode] : cellZoom[viewMode];
+    const fitCellWidth = () => document.getElementById('weekGridScroll').clientWidth / getTotalCells();
+
     function getCellSize() {
         const firstCell = document.querySelector('.week-cell-header');
         // exakte Breite: offsetWidth rundet, das summiert sich über 21 Spalten auf mehrere Pixel
         if (firstCell && firstCell.offsetWidth) return firstCell.getBoundingClientRect().width;
 
-        const containerWidth = document.getElementById('weekGridScroll').clientWidth;
-        const minWidth = viewMode === 'weeks' ? 80 : 40;
-        return Math.max(containerWidth / getTotalCells(), minWidth);
+        return Math.max(fitCellWidth(), minCellWidth());
+    }
+
+    /** Spaltenbreite ändern; was unter clientX liegt, bleibt dort stehen (position: Stelle in Spalten ab links). */
+    function zoomTo(width, clientX, position = null) {
+        const scroller = document.getElementById('weekGridScroll');
+        const offset = clientX - scroller.getBoundingClientRect().left;
+        const anchor = position === null ? (scroller.scrollLeft + offset) / getCellSize() : position;
+        const fit = fitCellWidth();
+        cellZoom[viewMode] = width <= fit * 1.01 ? 0 : Math.min(width, MAX_CELL[viewMode]);
+        render();
+        scroller.scrollLeft = anchor * getCellSize() - offset;
+    }
+
+    function showWholePlan() {
+        cellZoom.weeks = 0;
+        setViewMode('weeks', true);
+    }
+
+    /** Knöpfe für die Ansicht: «Ganzer Plan» nur, wenn nicht ohnehin alles Platz hat. */
+    function updateViewButtons() {
+        const whole = viewMode === 'weeks' && cellZoom.weeks === 0;
+        const available = document.getElementById('weekGridScroll').clientWidth;
+        const button = document.getElementById('wholePlanBtn');
+        button.hidden = !whole && available >= WEEKS_COUNT * Math.max(NORMAL_CELL.weeks, cellZoom.weeks || 0);
+        button.classList.toggle('active', whole);
+        document.getElementById('weekViewBtn').classList.toggle('active', viewMode === 'weeks' && !whole);
+        document.getElementById('dayViewBtn').classList.toggle('active', viewMode === 'days');
+    }
+
+    /** Zoomen mit zwei Fingern oder Ctrl und Mausrad (Touchpads melden Zusammenziehen gleich). */
+    function initZoom() {
+        const area = document.getElementById('weekGridContainer');
+        const scroller = document.getElementById('weekGridScroll');
+
+        area.addEventListener('wheel', e => {
+            if (!e.ctrlKey) return;
+            e.preventDefault();
+            if (gesture && gesture.active) return;
+            const delta = e.deltaMode ? e.deltaY * 20 : e.deltaY;
+            zoomTo(getCellSize() * Math.exp(-Math.max(-20, Math.min(20, delta)) / 100), e.clientX);
+            writeStorage();
+        }, { passive: false });
+
+        const measure = touches => ({
+            x: (touches[0].clientX + touches[1].clientX) / 2,
+            distance: Math.max(20, Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY))
+        });
+        const onMove = e => {
+            if (!pinch || e.touches.length < 2) return;
+            if (e.cancelable) e.preventDefault();
+            pinch.now = measure(e.touches);
+            if (pinch.frame) return;
+            pinch.frame = requestAnimationFrame(() => {
+                if (!pinch) return;
+                pinch.frame = null;
+                zoomTo(pinch.width * pinch.now.distance / pinch.distance, pinch.now.x, pinch.position);
+            });
+        };
+        const onEnd = e => {
+            if (!pinch || e.touches.length >= 2) return;
+            pinch.targets.forEach(target => {
+                target.removeEventListener('touchmove', onMove);
+                target.removeEventListener('touchend', onEnd);
+                target.removeEventListener('touchcancel', onEnd);
+            });
+            cancelAnimationFrame(pinch.frame);
+            pinch = null;
+            writeStorage();
+        };
+        area.addEventListener('touchstart', e => {
+            if (pinch || e.touches.length !== 2 || (gesture && gesture.active)) return;
+            if (![...e.touches].every(touch => area.contains(touch.target))) return;
+            if (e.cancelable) e.preventDefault();
+            cancelGesture();
+            const { x, distance } = measure(e.touches);
+            const width = getCellSize();
+            pinch = {
+                width, distance, frame: null, now: null,
+                position: (scroller.scrollLeft + x - scroller.getBoundingClientRect().left) / width,
+                // Beim Zoomen wird neu gezeichnet: Ereignisse kommen nur noch an den berührten Elementen selbst an
+                targets: [...new Set([...e.touches].map(touch => touch.target))]
+            };
+            pinch.targets.forEach(target => {
+                target.addEventListener('touchmove', onMove, { passive: false });
+                target.addEventListener('touchend', onEnd);
+                target.addEventListener('touchcancel', onEnd);
+            });
+        }, { passive: false });
+        // Safari auf dem iPad würde sonst zusätzlich die Seite zoomen
+        area.addEventListener('gesturestart', e => e.preventDefault());
     }
 
     /** Linke Kante eines Tages in Pixeln – gilt für beide Ansichten. */
@@ -1920,7 +2037,7 @@
         const top = taskIndex * ROW_HEIGHT + 5;
         const x = dayIndexToX(dayIndex, cellWidth);
         return viewMode === 'weeks'
-            ? { left: x, width: cellWidth / DAYS_PER_WEEK, top }          // Tagesbreite innerhalb der Woche
+            ? { left: x, width: Math.max(5, cellWidth / DAYS_PER_WEEK), top }          // Tagesbreite innerhalb der Woche
             : { left: x + cellWidth / 2 - 5, width: null, top };          // mittig, Breite kommt aus CSS
     }
 
@@ -1975,13 +2092,14 @@
 
     // Verlauf: jeder gespeicherte Stand des Plans, damit sich alles zurücknehmen lässt
     const HISTORY_LIMIT = 50;
+    let pinch = null; // läuft gerade ein Zoom mit zwei Fingern?
     let undoStack = [];
     let redoStack = [];
     let currentPlan = null;
 
     function writeStorage() {
         try {
-            storage.set('projectPlanner', JSON.stringify({ ...getPlan(), viewMode, dayViewOffset }));
+            storage.set('projectPlanner', JSON.stringify({ ...getPlan(), viewMode, dayViewOffset, cellZoom }));
         } catch (error) {
             tell('Der Plan konnte nicht im Browser gespeichert werden. Bitte über Menü, Plan speichern sichern.');
         }
@@ -2027,6 +2145,10 @@
         applyPlan(data);
         viewMode = data.viewMode || 'weeks';
         dayViewOffset = data.dayViewOffset || 0;
+        ['weeks', 'days'].forEach(mode => {
+            const width = data.cellZoom && data.cellZoom[mode];
+            cellZoom[mode] = typeof width === 'number' && width >= 0 ? Math.min(width, MAX_CELL[mode]) : null;
+        });
         return true;
     }
 
@@ -2285,7 +2407,14 @@
             header.appendChild(label);
 
             // schmale Zeiträume: Balken wird so breit wie der Name, bleibt aber in der Fläche
-            let labelWidth = Math.max(width, Math.ceil(label.getBoundingClientRect().width));
+            const nameWidth = Math.ceil(label.getBoundingClientRect().width);
+            if (header.classList.contains('tight') && nameWidth > width) {
+                // ganz schmal: Balken in echter Breite, Name nur im Hinweis der Spalte
+                label.textContent = '';
+                label.style.cssText = `left: ${left}px; width: ${width}px; height: 14px; padding: 0`;
+                return;
+            }
+            let labelWidth = Math.max(width, nameWidth);
             const labelLeft = Math.max(previousRight, Math.min(totalWidth - labelWidth, left + (width - labelWidth) / 2));
             labelWidth = Math.min(labelWidth, totalWidth - labelLeft);
             previousRight = labelLeft + labelWidth + 2;
@@ -2302,6 +2431,17 @@
 
         // --- Header ---
         weekHeader.innerHTML = '';
+        document.getElementById('weekGrid').style.setProperty('--cell-min', `${minCellWidth()}px`);
+        const expected = Math.max(fitCellWidth(), minCellWidth());
+        const [midFrom, fullFrom] = viewMode === 'weeks' ? [44, 70] : [24, 37];
+        const tight = expected < midFrom;
+        const mid = !tight && expected < fullFrom;
+        weekHeader.className = `week-header${tight ? ' tight' : mid ? ' mid' : ''}`;
+        // Bei sehr vielen Wochen nicht jede anschreiben, die aktuelle aber immer
+        const numberStep = Math.ceil(17 / expected);
+        const currentWeek = todayIndex() === null ? null : Math.floor(todayIndex() / DAYS_PER_WEEK);
+        const hasNumber = i => i === currentWeek ||
+            (i % numberStep === 0 && (currentWeek === null || Math.abs(i - currentWeek) >= numberStep));
         for (let i = 0; i < totalCells; i++) {
             const cell = document.createElement('div');
             cell.className = 'week-cell-header';
@@ -2312,13 +2452,15 @@
                 paintWeekCell(cell, i, ranges);
                 const label = getWeekDisplay(i);
                 cell.title = weekOptionText(i);
-                labelHtml = `<span class="week-number">${label.main}</span>` +
+                const number = !tight ? label.main
+                    : !hasNumber(i) ? '&nbsp;' : label.main.replace(/^\D+/, '') || '&nbsp;';
+                labelHtml = `<span class="week-number">${number}</span>` +
                     (weekLabelMode.includes('-') ? `<span class="week-sub">${label.sub ? `(${label.sub})` : '&nbsp;'}</span>` : '') +
-                    `<span class="week-dates">${weekDates(i)}</span>`;
+                    `<span class="week-dates">${mid ? shortDate(i * DAYS_PER_WEEK) : weekDates(i)}</span>`;
             } else {
                 paintDayCell(cell, i, ranges);
                 const label = dayIndexToLabel(dayViewOffset * DAYS_PER_WEEK + i);
-                labelHtml = `<span class="week-number">${label.day}</span><span class="week-dates">${shortDate(dayViewOffset * DAYS_PER_WEEK + i)}</span>`;
+                labelHtml = `<span class="week-number">${tight ? label.day[0] : label.day}</span><span class="week-dates">${mid ? parseInt(shortDate(dayViewOffset * DAYS_PER_WEEK + i)) + '.' : shortDate(dayViewOffset * DAYS_PER_WEEK + i)}</span>`;
             }
 
             const firstDay = viewMode === 'weeks' ? i * DAYS_PER_WEEK : dayViewOffset * DAYS_PER_WEEK + i;
@@ -2380,16 +2522,34 @@
                 label.className = 'week-span';
                 label.style.left = `${(week / DAY_VIEW_WEEKS) * getCellSize() * totalCells}px`;
                 label.style.width = `${getCellSize() * DAYS_PER_WEEK}px`;
-                label.textContent = getWeekDisplay(dayViewOffset + week).text;
+                label.textContent = tight ? weekDates(dayViewOffset + week) : getWeekDisplay(dayViewOffset + week).text;
+                weekHeader.appendChild(label);
+            }
+        }
+
+        // Ganz schmale Wochen: Monate statt der Daten jeder Woche
+        if (viewMode === 'weeks' && tight) {
+            const lastDay = WEEKS_COUNT * DAYS_PER_WEEK;
+            for (let from = 0, to; from < lastDay; from = to) {
+                const month = dayIndexToDateString(from).slice(0, 7);
+                for (to = from + 1; to < lastDay && dayIndexToDateString(to).startsWith(month);) to++;
+                const label = document.createElement('div');
+                label.className = 'week-span month-span';
+                const width = (to - from) / DAYS_PER_WEEK * getCellSize();
+                label.style.left = `${from / DAYS_PER_WEEK * getCellSize()}px`;
+                label.style.width = `${width}px`;
+                label.textContent = width >= 28 ? MONTHS[month.slice(5) - 1] : '';
                 weekHeader.appendChild(label);
             }
         }
 
         const years = [0, WEEKS_COUNT * DAYS_PER_WEEK - 1].map(day => dayIndexToDateString(day).slice(0, 4));
-        document.getElementById('planYears').textContent = years[0] === years[1] ? years[0] : years.join('/');
+        document.getElementById('planYears').textContent = (years[0] === years[1] ? years[0] : years.join('/')) +
+            (viewMode === 'weeks' && tight ? `, ${weekLabelMode.startsWith('sw') ? 'SW' : 'KW'}` : '');
 
         renderFreeLabels(ranges);
         renderToday();
+        updateViewButtons();
     }
 
     /** Senkrechtes Band am heutigen Tag, hinter Aufgaben und Deadlines. */
@@ -2400,7 +2560,7 @@
         const band = document.createElement('div');
         band.className = 'today-band';
         band.style.left = `${dayIndexToX(today, cellWidth)}px`;
-        band.style.width = `${getDayWidth()}px`;
+        band.style.width = `${Math.max(3, getDayWidth())}px`;
         band.style.height = `${tasks.length * ROW_HEIGHT}px`;
         document.getElementById('weekRows').appendChild(band);
     }
@@ -2488,6 +2648,7 @@
             if (overlapping.has(block.id)) el.classList.add('overlapping');
             if (block.done) el.classList.add('done');
             el.classList.toggle('narrow', geo.width < 80);
+            el.classList.toggle('tiny', geo.width < 36);
 
             // spätere Blöcke liegen oben; Hover/Selected überschreiben das per CSS
             el.style.zIndex = 20 + index;
@@ -2835,6 +2996,7 @@
                 x, y,
                 timer: setTimeout(() => {
                     press = null;
+                    if (pinch) return;
                     fired = true;
                     if (navigator.vibrate) navigator.vibrate(10);
                     if (cell.classList.contains('week-cell-header')) openHolidayModal(x, y);
@@ -3384,8 +3546,10 @@
     const closeModal = id => document.getElementById(id).classList.remove('active');
 
     // ========== ANSICHT ==========
-    function setViewMode(mode) {
+    /** Der Wechsel über die Knöpfe stellt auch die normale Grösse wieder her. */
+    function setViewMode(mode, keepZoom = false) {
         viewMode = mode;
+        if (!keepZoom) cellZoom[mode] = null;
         if (mode === 'days') {
             // Tagesansicht beginnt bei der aktuellen Woche, wenn sie im Plan liegt
             const today = todayIndex();
@@ -3393,8 +3557,6 @@
                 : Math.max(0, Math.min(WEEKS_COUNT - DAY_VIEW_WEEKS, Math.floor(today / DAYS_PER_WEEK)));
         }
         document.body.classList.toggle('day-mode', mode === 'days');
-        document.getElementById('weekViewBtn').classList.toggle('active', mode === 'weeks');
-        document.getElementById('dayViewBtn').classList.toggle('active', mode === 'days');
         saveToLocalStorage();
         render();
         scrollToToday();
@@ -3874,6 +4036,7 @@
 
         on('weekViewBtn', () => setViewMode('weeks'));
         on('dayViewBtn', () => setViewMode('days'));
+        on('wholePlanBtn', showWholePlan);
         on('weekLabelSelect', updateSchoolWeekField, 'change');
         on('planTitleBtn', () => openPlanModal());
         on('planInfoBtn', () => openPlanModal());
@@ -3968,6 +4131,7 @@
         syncScroll();
         initColumnResize();
         initGestures();
+        initZoom();
     }
 
     // Für die inline onclick-Handler in der Task-Liste
@@ -3982,8 +4146,6 @@
         // Browser bitten, die Daten bei Platzmangel nicht zu löschen
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         document.body.classList.toggle('day-mode', viewMode === 'days');
-        document.getElementById('weekViewBtn').classList.toggle('active', viewMode === 'weeks');
-        document.getElementById('dayViewBtn').classList.toggle('active', viewMode === 'days');
 
         loadColumnWidth();
         initEventListeners();
