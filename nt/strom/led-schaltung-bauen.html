@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Circuit Lab 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #e8e8e8;
+      --surface: #f0f0f0;
+      --surface2: #e0e0e0;
+      --border: rgba(0,0,0,0.1);
+      --text: #1a1a1a;
+      --muted: #888;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .logo { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo span { color: var(--accent); }
+    .header-hint { font-size: 11px; color: #555; margin-left: auto; }
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    /* 3D Canvas */
+    #canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    #three-canvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Instruction overlay */
+    #instruction {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: #555;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #instruction::before { content: '▸ '; color: var(--accent); }
+    /* Camera controls hint */
+    #cam-hint { color: #777;
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      font-size: 10px;
+      color: #555;
+      line-height: 1.8;
+      pointer-events: none;
+    }
+    #cam-hint kbd {
+      background: #e8e8e8;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-size: 9px;
+      color: var(--text);
+      font-family: monospace;
+    }
+    /* Right panel */
+    .panel {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .panel-section {
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      padding: 12px;
+    }
+    .sec-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+      font-family: monospace;
+    }
+    /* Wire buttons */
+    .wire-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      background: #e8e8e8;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 7px;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      transition: all 0.15s;
+    }
+    .wire-btn:hover { border-color: rgba(0,0,0,0.2); }
+    .wire-btn.active { border-color: var(--green); background: #d9f2e1; color: var(--text); }
+    .wire-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    /* Component items */
+    .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .comp-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 5px;
+      background: #e8e8e8;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 10px;
+      color: #555;
+      font-family: monospace;
+    }
+    .comp-item:hover { border-color: rgba(0,0,0,0.2); background: #d8d8d8; }
+    .comp-item.selected { border-color: var(--green); color: var(--text); }
+    /* Status */
+    .status-card {
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+    .status-card.ok { border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.05); }
+    .status-card.warn { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.05); }
+    .status-card.err { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.05); }
+    .status-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: var(--muted);
+    }
+    .ok .status-dot { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .warn .status-dot { background: var(--yellow); box-shadow: 0 0 5px var(--yellow); }
+    .err .status-dot { background: var(--red); box-shadow: 0 0 5px var(--red); }
+    .status-title { font-size: 12px; font-weight: 600; }
+    .status-sub { font-size: 11px; color: #555; margin-top: 3px; line-height: 1.4; }
+    /* Ohm panel */
+    .ohm-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      font-size: 11px;
+    }
+    .ohm-row:last-child { border-bottom: none; }
+    .ohm-label { color: #555; }
+    .ohm-val { font-family: monospace; color: var(--text); }
+    .formula {
+      background: #e8e8e8;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-family: monospace;
+      font-size: 10px;
+      color: var(--accent);
+      text-align: center;
+      margin: 5px 0;
+    }
+    .result-big {
+      font-family: monospace;
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      margin: 6px 0 2px;
+    }
+    .result-note { font-size: 11px; color: #555; text-align: center; }
+    .ok .result-big { color: var(--green); }
+    .warn .result-big { color: var(--yellow); }
+    .err .result-big { color: var(--red); }
+    /* Reset */
+    .btn-reset {
+      margin: 8px 12px;
+      padding: 8px;
+      background: transparent;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 7px;
+      color: #555;
+      font-size: 11px;
+      cursor: pointer;
+      width: calc(100% - 24px);
+      transition: all 0.15s;
+      font-family: monospace;
+    }
+    .btn-reset:hover { border-color: var(--red); color: var(--red); }
+    .btn-reset:disabled { opacity: 0.4; cursor: default; border-color: rgba(0,0,0,0.12); color: #555; }
+    #ohm-panel { display: none; }
+    #ohm-panel.visible { display: block; }
+    .comp-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: #555;
+      cursor: pointer;
+      padding: 6px 0;
+      font-family: monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .comp-content { overflow: hidden; transition: max-height 0.3s; max-height: 300px; }
+    .comp-content.collapsed { max-height: 0; }
+
+    /* ── Responsive ─────────────────────────────────────────────── */
+    .wire-row { display: block; }
+    .wl-short, .hint-touch, #ohm-line { display: none; }
+    .wl-ico { display:inline-flex; }
+    .ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; }
+    .ic-t { display:inline-flex; align-items:center; gap:7px; }
+    .btn-reset { display:flex; align-items:center; justify-content:center; gap:6px; }
+    .calc-x { display:flex; align-items:center; justify-content:center; padding:0; }
+    .calc-x .ic { width:15px; height:15px; }
+    .btn-row { display: block; }
+    .btn-row .btn-reset { display: block; }
+    .comp-item.active { border-color: var(--green); background: #d9f2e1; color: var(--text); }
+    .wire-btn { min-height: 34px; }
+    header { padding-top: calc(10px + env(safe-area-inset-top)); padding-left: calc(16px + env(safe-area-inset-left)); }
+    @media (pointer: coarse) {
+      #cam-hint { display: none; }
+      .hint-mouse { display: none; }
+      .hint-touch { display: inline; }
+    }
+    /* Kompakt: Hochformat (Handy/Tablet hoch) → Werkzeuge unten */
+    @media (orientation: portrait) and (max-width: 1000px) {
+      header { padding: calc(4px + env(safe-area-inset-top)) 12px 4px; }
+      .logo { font-size: 15px; }
+      .header-hint { font-size: 10px; }
+      .main { flex-direction: column; }
+      #canvas-wrap { flex: 1 1 0; min-height: 0; }
+      .panel { width: 100%; flex-shrink: 0; border-left: none; border-top: 1px solid var(--border);
+               max-height: 52dvh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+    }
+    /* Kompakt: niedriges Querformat (Handy quer) → Werkzeuge rechts, schmal */
+    @media (orientation: landscape) and (max-height: 960px) {
+      .panel { width: 330px; padding-right: env(safe-area-inset-right); }
+    }
+    @media (orientation: landscape) and (max-height: 560px) {
+      header { display: none; }
+      #cam-hint { display: none; }
+      .sec-title, .comp-section-title { display: none; }
+    }
+    /* gemeinsame Kompakt-Regeln */
+    @media (orientation: portrait) and (max-width: 1000px), (orientation: landscape) and (max-height: 960px) {
+      .panel-section { padding: 6px 10px; }
+      .sec-title, .comp-section-title { font-size: 9px; margin-bottom: 3px; padding: 2px 0; }
+      .comp-section-title span { display: none; }
+      .comp-content, .comp-content.collapsed { max-height: none !important; }
+      .wire-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+      .wire-btn { margin: 0; padding: 6px 1px; justify-content: center; gap: 4px; font-size: 10px; min-height: 38px; flex-direction: column; gap: 2px; }
+      .wl-long { display: none; } .wl-short { display: inline; }
+      .wire-dot { width: 12px; height: 12px; }
+      .comp-grid { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+      .comp-item { padding: 4px 2px; gap: 2px; font-size: 9px; min-width: 0; }
+      .comp-item svg { max-width: 100%; height: auto; max-height: 34px; }
+      #sec-led .comp-item svg { max-height: 40px; }
+      .status-card { padding: 6px 8px; margin-bottom: 4px; }
+      .status-sub { font-size: 10px; margin-top: 1px; }
+      #ohm-panel .ohm-row, #ohm-panel .formula, #ohm-panel > div:not(#ohm-line):not(#result-card) { display: none; }
+      #result-card { display: none; }
+      #ohm-line { display: block; font-family: monospace; font-size: 11px; text-align: center; color: #333; padding: 2px 0; white-space: pre-line; line-height: 1.5; }
+      .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px 8px; }
+      .btn-row .btn-reset { margin: 0; width: auto; padding: 9px 4px; font-size: 12px; }
+      #instruction { top: auto; bottom: 8px; font-size: 11px; padding: 5px 10px; white-space: normal; text-align: center; max-width: 92%; }
+    }
+    @media (orientation: landscape) and (max-height: 560px) {
+      .comp-item { font-size: 8px; letter-spacing: -0.3px; }
+      .comp-item svg { max-height: 26px; }
+      #sec-led .comp-item svg { max-height: 34px; }
+    }
+    @media (orientation: portrait) and (max-width: 1000px) and (max-height: 760px) {
+      .panel { max-height: 60dvh; }
+      .sec-title, .comp-section-title { display: none; }
+    }
+    /* grosse Bildschirme: etwas kompakter, damit alles ohne Scrollen passt */
+    @media (min-height: 961px) and (orientation: landscape) {
+      .panel { width: 280px; }
+      .comp-grid { grid-template-columns: repeat(3, 1fr); }
+      .wire-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+      .wire-btn { margin-bottom: 0; }
+    }
+    @media (hover: none) {
+      .wire-btn:hover:not(.active) { border-color: rgba(0,0,0,0.12); }
+      .comp-item:hover:not(.active) { border-color: rgba(0,0,0,0.12); background: #e8e8e8; transform: none; }
+    }
+
+    /* ── Widerstands-Rechner ── */
+    .calc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 94%);
+            max-height: 94%; overflow-y: auto; background: #fff; border: 1px solid rgba(0,0,0,0.15); border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25); padding: 10px 12px 12px; z-index: 30; font-size: 12px; }
+    .calc[hidden] { display: none; }
+    .calc-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+    .calc-x { border: none; background: #eee; border-radius: 50%; width: 28px; height: 28px; font-size: 13px; cursor: pointer; }
+    .calc-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
+    .calc-mode button { padding: 7px 4px; border: 1px solid rgba(0,0,0,0.15); border-radius: 7px; background: #eee; font-size: 12px; cursor: pointer; }
+    .calc-mode button.on { border-color: var(--green); background: #d9f2e1; font-weight: 600; }
+    .calc-label { font-size: 11px; color: #555; margin: 6px 0 3px; }
+    .calc-leds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .calc-leds button { padding: 5px 0; border: 1px solid rgba(0,0,0,0.15); border-radius: 7px; background: #eee; font-size: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .calc-leds button.on { border-color: var(--green); background: #d9f2e1; }
+    .calc-leds i { width: 14px; height: 14px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,0.25); }
+    #calc-i { width: 100%; }
+    #calc-body { margin-top: 8px; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 8px; line-height: 1.5; }
+    .calc-formula { font-family: monospace; font-size: 11.5px; background: #f2f2f2; border-radius: 7px; padding: 6px 8px; margin: 4px 0; }
+    .calc-result { font-family: monospace; font-size: 20px; font-weight: 700; text-align: center; margin: 6px 0; }
+    .calc-go { display: block; width: 100%; padding: 9px; margin-top: 6px; border: 1px solid var(--green); background: #d9f2e1; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .calc-go.alt { border-color: rgba(0,0,0,0.2); background: #eee; font-weight: 400; }
+    .calc-row { display: flex; gap: 6px; align-items: center; }
+    .calc-row input { flex: 1; min-width: 0; padding: 8px; font-size: 16px; border: 1px solid rgba(0,0,0,0.25); border-radius: 7px; -webkit-user-select: text; user-select: text; }
+    .calc-row button { padding: 9px 12px; border: 1px solid var(--green); background: #d9f2e1; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .calc-fb { margin-top: 6px; padding: 7px 9px; border-radius: 8px; font-size: 12px; }
+    .calc-fb.ok { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.4); }
+    .calc-fb.warn { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4); }
+    .calc-fb.err { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.4); }
+    @media (orientation: portrait) and (max-width: 1000px), (orientation: landscape) and (max-height: 960px) {
+      .btn-row { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    @media (orientation: landscape) and (max-height: 560px), (orientation: portrait) and (max-height: 700px) {
+      .calc { padding: 6px 10px 8px; }
+      .calc-head { margin-bottom: 4px; } .calc-mode { margin-bottom: 4px; }
+      .calc-label { margin: 3px 0 2px; } #calc-body { margin-top: 4px; padding-top: 4px; }
+      .calc-result { font-size: 16px; margin: 1px 0; }
+      .calc { width: min(420px, 96%); font-size: 11px; }
+      .calc-mode button { padding: 4px; } .calc-leds button { padding: 3px 0; gap: 1px; }
+      .calc-go { padding: 6px; margin-top: 3px; } .calc-row input { padding: 5px 8px; } .calc-row button { padding: 6px 10px; }
+      .calc.modeB .calc-formula { display: none; }
+      .calc-formula { padding: 3px 6px; margin: 2px 0; font-size: 10.5px; }
+      .calc-fb { margin-top: 3px; padding: 4px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Circuit<span>Lab</span> <span style="font-size:12px;color:var(--muted);font-weight:400">3D</span></div>
+  <div class="header-hint"><span class="hint-mouse">Drag zum Drehen · Scroll zum Zoomen · Shift+Drag zum Verschieben</span><span class="hint-touch">1 Finger drehen · 2 Finger zoomen &amp; schieben</span></div>
+</header>
+
+<div class="main">
+  <div id="canvas-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div id="instruction">Bauteil oder Kabelfarbe wählen, dann Loch klicken</div>
+    <div id="cam-hint">
+      <kbd>Linksklick</kbd> drehen &nbsp;
+      <kbd>Scroll</kbd> zoom &nbsp;
+      <kbd>Rechtsklick</kbd> verschieben
+    </div>
+    <div id="calc" class="calc" hidden>
+      <div class="calc-head">
+        <span class="ic-t"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="8" y="5.5" width="8" height="3.5" rx=".6"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg> Widerstand berechnen</span>
+        <button class="calc-x" onclick="closeCalc()" aria-label="Schliessen"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="calc-mode">
+        <button id="cm-A" onclick="calcSetMode('A')">Mit Lösung</button>
+        <button id="cm-B" onclick="calcSetMode('B')">Selbst rechnen</button>
+      </div>
+      <div class="calc-label">LED</div>
+      <div class="calc-leds" id="calc-leds"></div>
+      <div class="calc-label">Gewünschter Strom: <b id="calc-i-val">15 mA</b></div>
+      <input type="range" id="calc-i" min="5" max="25" step="1" value="15" oninput="calcSetI(this.value)">
+      <div id="calc-body"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <!-- Wire -->
+    <div class="panel-section" id="sec-tools">
+      <div class="sec-title">Kabel</div>
+      <div class="wire-row">
+        <button class="wire-btn active" data-color="red" onclick="setMode('wire','red')">
+          <span class="wire-dot" style="background:#ef4444"></span><span class="wl-long">Rot (Plus +)</span><span class="wl-short">Rot +</span>
+        </button>
+        <button class="wire-btn" data-color="blue" onclick="setMode('wire','blue')">
+          <span class="wire-dot" style="background:#3b82f6"></span><span class="wl-long">Blau (Minus −)</span><span class="wl-short">Blau −</span>
+        </button>
+        <button class="wire-btn" data-color="green" onclick="setMode('wire','green')">
+          <span class="wire-dot" style="background:#22c55e"></span><span class="wl-long">Grün</span><span class="wl-short">Grün</span>
+        </button>
+        <button class="wire-btn" data-color="yellow" onclick="setMode('wire','yellow')">
+          <span class="wire-dot" style="background:#f59e0b"></span><span class="wl-long">Gelb</span><span class="wl-short">Gelb</span>
+        </button>
+        <button class="wire-btn" data-color="move" onclick="setMode('move')">
+          <span class="wl-ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg></span><span class="wl-long">Verschieben (antippen)</span><span class="wl-short">Versch.</span>
+        </button>
+        <button class="wire-btn" data-color="delete" onclick="setMode('delete')">
+          <span class="wl-ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></span><span class="wl-long">Löschen (antippen)</span><span class="wl-short">Lösch.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Resistors -->
+    <div class="panel-section">
+      <div class="comp-section-title" onclick="toggleSec('sec-res')">
+        Widerstände <span id="arrow-sec-res">▾</span>
+      </div>
+      <div class="comp-content" id="sec-res">
+        <div class="comp-grid">
+          <div class="comp-item" onclick="setMode('resistor','100')">
+            <svg width="36" height="12" viewBox="0 0 36 12"><line x1="0" y1="6" x2="5" y2="6" stroke="#c9a227" stroke-width="1.5"/><rect x="5" y="0" width="26" height="12" rx="2" fill="#1a1205" stroke="#3a2a08"/><rect x="8" y="0" width="3" height="12" fill="#8B4513"/><rect x="13" y="0" width="3" height="12" fill="#1a1a1a"/><rect x="18" y="0" width="3" height="12" fill="#8B4513"/><rect x="23" y="0" width="2" height="12" fill="#c9a227"/><line x1="31" y1="6" x2="36" y2="6" stroke="#c9a227" stroke-width="1.5"/></svg>
+            100Ω
+          </div>
+          <div class="comp-item" onclick="setMode('resistor','220')">
+            <svg width="36" height="12" viewBox="0 0 36 12"><line x1="0" y1="6" x2="5" y2="6" stroke="#c9a227" stroke-width="1.5"/><rect x="5" y="0" width="26" height="12" rx="2" fill="#1a1205" stroke="#3a2a08"/><rect x="8" y="0" width="3" height="12" fill="#ef4444"/><rect x="13" y="0" width="3" height="12" fill="#ef4444"/><rect x="18" y="0" width="3" height="12" fill="#8B4513"/><rect x="23" y="0" width="2" height="12" fill="#c9a227"/><line x1="31" y1="6" x2="36" y2="6" stroke="#c9a227" stroke-width="1.5"/></svg>
+            220Ω
+          </div>
+          <div class="comp-item" onclick="setMode('resistor','330')">
+            <svg width="36" height="12" viewBox="0 0 36 12"><line x1="0" y1="6" x2="5" y2="6" stroke="#c9a227" stroke-width="1.5"/><rect x="5" y="0" width="26" height="12" rx="2" fill="#1a1205" stroke="#3a2a08"/><rect x="8" y="0" width="3" height="12" fill="#f97316"/><rect x="13" y="0" width="3" height="12" fill="#f97316"/><rect x="18" y="0" width="3" height="12" fill="#8B4513"/><rect x="23" y="0" width="2" height="12" fill="#c9a227"/><line x1="31" y1="6" x2="36" y2="6" stroke="#c9a227" stroke-width="1.5"/></svg>
+            330Ω
+          </div>
+          <div class="comp-item" onclick="setMode('resistor','470')">
+            <svg width="36" height="12" viewBox="0 0 36 12"><line x1="0" y1="6" x2="5" y2="6" stroke="#c9a227" stroke-width="1.5"/><rect x="5" y="0" width="26" height="12" rx="2" fill="#1a1205" stroke="#3a2a08"/><rect x="8" y="0" width="3" height="12" fill="#f59e0b"/><rect x="13" y="0" width="3" height="12" fill="#8b5cf6"/><rect x="18" y="0" width="3" height="12" fill="#8B4513"/><rect x="23" y="0" width="2" height="12" fill="#c9a227"/><line x1="31" y1="6" x2="36" y2="6" stroke="#c9a227" stroke-width="1.5"/></svg>
+            470Ω
+          </div>
+          <div class="comp-item" onclick="setMode('resistor','1000')">
+            <svg width="36" height="12" viewBox="0 0 36 12"><line x1="0" y1="6" x2="5" y2="6" stroke="#c9a227" stroke-width="1.5"/><rect x="5" y="0" width="26" height="12" rx="2" fill="#1a1205" stroke="#3a2a08"/><rect x="8" y="0" width="3" height="12" fill="#8B4513"/><rect x="13" y="0" width="3" height="12" fill="#1a1a1a"/><rect x="18" y="0" width="3" height="12" fill="#ef4444"/><rect x="23" y="0" width="2" height="12" fill="#c9a227"/><line x1="31" y1="6" x2="36" y2="6" stroke="#c9a227" stroke-width="1.5"/></svg>
+            1kΩ
+          </div>
+          <div class="comp-item" onclick="setMode('resistor','2200')">
+            <svg width="36" height="12" viewBox="0 0 36 12"><line x1="0" y1="6" x2="5" y2="6" stroke="#c9a227" stroke-width="1.5"/><rect x="5" y="0" width="26" height="12" rx="2" fill="#1a1205" stroke="#3a2a08"/><rect x="8" y="0" width="3" height="12" fill="#ef4444"/><rect x="13" y="0" width="3" height="12" fill="#ef4444"/><rect x="18" y="0" width="3" height="12" fill="#ef4444"/><rect x="23" y="0" width="2" height="12" fill="#c9a227"/><line x1="31" y1="6" x2="36" y2="6" stroke="#c9a227" stroke-width="1.5"/></svg>
+            2.2kΩ
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEDs -->
+    <div class="panel-section">
+      <div class="comp-section-title" onclick="toggleSec('sec-led')">
+        LEDs <span id="arrow-sec-led">▾</span>
+      </div>
+      <div class="comp-content" id="sec-led">
+        <div class="comp-grid">
+
+          <!-- ROT -->
+          <div class="comp-item" onclick="setMode('led','red|Rot|1.8')">
+            <svg width="28" height="54" viewBox="0 0 28 54">
+              <defs>
+                <radialGradient id="domeR" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#ffaaaa"/>
+                  <stop offset="50%" stop-color="#ee2222" stop-opacity="0.93"/>
+                  <stop offset="100%" stop-color="#660000" stop-opacity="0.98"/>
+                </radialGradient>
+                <linearGradient id="bodyR" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#991111"/>
+                  <stop offset="30%" stop-color="#ee2222"/>
+                  <stop offset="70%" stop-color="#dd1111"/>
+                  <stop offset="100%" stop-color="#550000"/>
+                </linearGradient>
+                <radialGradient id="reflR" cx="50%" cy="40%" r="55%">
+                  <stop offset="0%" stop-color="#f8f8f8"/>
+                  <stop offset="100%" stop-color="#b8b8b8"/>
+                </radialGradient>
+              </defs>
+              <!-- Leads (Anode länger, Kathode kürzer) -->
+              <rect x="8.5" y="38" width="2.5" height="16" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="17"  y="38" width="2.5" height="12" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <!-- Zylindrischer Körper -->
+              <rect x="4" y="23" width="20" height="15" fill="url(#bodyR)" rx="1"/>
+              <!-- Kathode-Abflachung -->
+              <rect x="20.5" y="23" width="3.5" height="15" fill="#440000" opacity="0.6" rx="1"/>
+              <!-- Reflektor-Schüssel -->
+              <ellipse cx="14" cy="27" rx="6.5" ry="4" fill="url(#reflR)" opacity="0.9"/>
+              <!-- Bond-Wire-Post Anode -->
+              <rect x="12" y="24" width="3" height="4" rx="0.5" fill="#dddddd" opacity="0.7"/>
+              <!-- Die-Chip -->
+              <rect x="11.5" y="24.5" width="5" height="4.5" rx="0.7" fill="#ff4444"/>
+              <rect x="13"   y="25.5" width="2" height="2"   rx="0.3" fill="#ffaaaa" opacity="0.8"/>
+              <!-- Dome (Halbkugel oben) -->
+              <path d="M4,23 Q4,4 14,3 Q24,4 24,23 Z" fill="url(#domeR)" stroke="#bb0000" stroke-width="0.5"/>
+              <!-- Glanzpunkt -->
+              <ellipse cx="9.5" cy="10" rx="3.5" ry="5" fill="white" opacity="0.30"/>
+              <ellipse cx="8.5" cy="8.5" rx="1.8" ry="2.5" fill="white" opacity="0.50"/>
+            </svg>
+            Rot 1.8V
+          </div>
+
+          <!-- ORANGE -->
+          <div class="comp-item" onclick="setMode('led','orange|Orange|2.0')">
+            <svg width="28" height="54" viewBox="0 0 28 54">
+              <defs>
+                <radialGradient id="domeO" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#ffe0b0"/>
+                  <stop offset="50%" stop-color="#f97316" stop-opacity="0.93"/>
+                  <stop offset="100%" stop-color="#7c2d12" stop-opacity="0.98"/>
+                </radialGradient>
+                <linearGradient id="bodyO" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#c2500c"/>
+                  <stop offset="30%" stop-color="#f97316"/>
+                  <stop offset="70%" stop-color="#ea6010"/>
+                  <stop offset="100%" stop-color="#7c2d12"/>
+                </linearGradient>
+              </defs>
+              <rect x="8.5" y="38" width="2.5" height="16" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="17"  y="38" width="2.5" height="12" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="4" y="23" width="20" height="15" fill="url(#bodyO)" rx="1"/>
+              <rect x="20.5" y="23" width="3.5" height="15" fill="#5c1a00" opacity="0.6" rx="1"/>
+              <ellipse cx="14" cy="27" rx="6.5" ry="4" fill="#f0ede0" opacity="0.88"/>
+              <rect x="11.5" y="24.5" width="5" height="4.5" rx="0.7" fill="#fb923c"/>
+              <rect x="13"   y="25.5" width="2" height="2"   rx="0.3" fill="#fed7aa" opacity="0.8"/>
+              <path d="M4,23 Q4,4 14,3 Q24,4 24,23 Z" fill="url(#domeO)" stroke="#c2410c" stroke-width="0.5"/>
+              <ellipse cx="9.5" cy="10" rx="3.5" ry="5" fill="white" opacity="0.28"/>
+              <ellipse cx="8.5" cy="8.5" rx="1.8" ry="2.5" fill="white" opacity="0.48"/>
+            </svg>
+            Orange 2V
+          </div>
+
+          <!-- GELB -->
+          <div class="comp-item" onclick="setMode('led','yellow|Gelb|2.1')">
+            <svg width="28" height="54" viewBox="0 0 28 54">
+              <defs>
+                <radialGradient id="domeY" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#fffde0"/>
+                  <stop offset="50%" stop-color="#facc15" stop-opacity="0.93"/>
+                  <stop offset="100%" stop-color="#78350f" stop-opacity="0.98"/>
+                </radialGradient>
+                <linearGradient id="bodyY" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#b45309"/>
+                  <stop offset="30%" stop-color="#facc15"/>
+                  <stop offset="70%" stop-color="#eab308"/>
+                  <stop offset="100%" stop-color="#78350f"/>
+                </linearGradient>
+              </defs>
+              <rect x="8.5" y="38" width="2.5" height="16" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="17"  y="38" width="2.5" height="12" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="4" y="23" width="20" height="15" fill="url(#bodyY)" rx="1"/>
+              <rect x="20.5" y="23" width="3.5" height="15" fill="#5a2800" opacity="0.55" rx="1"/>
+              <ellipse cx="14" cy="27" rx="6.5" ry="4" fill="#f5f0cc" opacity="0.88"/>
+              <rect x="11.5" y="24.5" width="5" height="4.5" rx="0.7" fill="#fde047"/>
+              <rect x="13"   y="25.5" width="2" height="2"   rx="0.3" fill="#fef9c3" opacity="0.85"/>
+              <path d="M4,23 Q4,4 14,3 Q24,4 24,23 Z" fill="url(#domeY)" stroke="#b45309" stroke-width="0.5"/>
+              <ellipse cx="9.5" cy="10" rx="3.5" ry="5" fill="white" opacity="0.32"/>
+              <ellipse cx="8.5" cy="8.5" rx="1.8" ry="2.5" fill="white" opacity="0.55"/>
+            </svg>
+            Gelb 2.1V
+          </div>
+
+          <!-- GRÜN -->
+          <div class="comp-item" onclick="setMode('led','green|Grün|2.1')">
+            <svg width="28" height="54" viewBox="0 0 28 54">
+              <defs>
+                <radialGradient id="domeG" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#ccfce0"/>
+                  <stop offset="50%" stop-color="#22c55e" stop-opacity="0.93"/>
+                  <stop offset="100%" stop-color="#14532d" stop-opacity="0.98"/>
+                </radialGradient>
+                <linearGradient id="bodyG" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#166534"/>
+                  <stop offset="30%" stop-color="#22c55e"/>
+                  <stop offset="70%" stop-color="#16a34a"/>
+                  <stop offset="100%" stop-color="#14532d"/>
+                </linearGradient>
+              </defs>
+              <rect x="8.5" y="38" width="2.5" height="16" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="17"  y="38" width="2.5" height="12" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="4" y="23" width="20" height="15" fill="url(#bodyG)" rx="1"/>
+              <rect x="20.5" y="23" width="3.5" height="15" fill="#0a3020" opacity="0.6" rx="1"/>
+              <ellipse cx="14" cy="27" rx="6.5" ry="4" fill="#d0f0dc" opacity="0.88"/>
+              <rect x="11.5" y="24.5" width="5" height="4.5" rx="0.7" fill="#4ade80"/>
+              <rect x="13"   y="25.5" width="2" height="2"   rx="0.3" fill="#bbf7d0" opacity="0.85"/>
+              <path d="M4,23 Q4,4 14,3 Q24,4 24,23 Z" fill="url(#domeG)" stroke="#15803d" stroke-width="0.5"/>
+              <ellipse cx="9.5" cy="10" rx="3.5" ry="5" fill="white" opacity="0.28"/>
+              <ellipse cx="8.5" cy="8.5" rx="1.8" ry="2.5" fill="white" opacity="0.48"/>
+            </svg>
+            Grün 2.1V
+          </div>
+
+          <!-- BLAU -->
+          <div class="comp-item" onclick="setMode('led','blue|Blau|3.2')">
+            <svg width="28" height="54" viewBox="0 0 28 54">
+              <defs>
+                <radialGradient id="domeB" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#dbeafe"/>
+                  <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.93"/>
+                  <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.98"/>
+                </radialGradient>
+                <linearGradient id="bodyB" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#1d4ed8"/>
+                  <stop offset="30%" stop-color="#3b82f6"/>
+                  <stop offset="70%" stop-color="#2563eb"/>
+                  <stop offset="100%" stop-color="#1e3a8a"/>
+                </linearGradient>
+              </defs>
+              <rect x="8.5" y="38" width="2.5" height="16" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="17"  y="38" width="2.5" height="12" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="4" y="23" width="20" height="15" fill="url(#bodyB)" rx="1"/>
+              <rect x="20.5" y="23" width="3.5" height="15" fill="#0f1f5a" opacity="0.6" rx="1"/>
+              <ellipse cx="14" cy="27" rx="6.5" ry="4" fill="#dbeafe" opacity="0.88"/>
+              <rect x="11.5" y="24.5" width="5" height="4.5" rx="0.7" fill="#60a5fa"/>
+              <rect x="13"   y="25.5" width="2" height="2"   rx="0.3" fill="#bfdbfe" opacity="0.85"/>
+              <path d="M4,23 Q4,4 14,3 Q24,4 24,23 Z" fill="url(#domeB)" stroke="#2563eb" stroke-width="0.5"/>
+              <ellipse cx="9.5" cy="10" rx="3.5" ry="5" fill="white" opacity="0.28"/>
+              <ellipse cx="8.5" cy="8.5" rx="1.8" ry="2.5" fill="white" opacity="0.48"/>
+            </svg>
+            Blau 3.2V
+          </div>
+
+          <!-- WEISS -->
+          <div class="comp-item" onclick="setMode('led','white|Weiß|3.2')">
+            <svg width="28" height="54" viewBox="0 0 28 54">
+              <defs>
+                <radialGradient id="domeW" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="50%" stop-color="#e2e8f0" stop-opacity="0.95"/>
+                  <stop offset="100%" stop-color="#7a8fa8" stop-opacity="0.98"/>
+                </radialGradient>
+                <linearGradient id="bodyW" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#6b7f94"/>
+                  <stop offset="30%" stop-color="#cbd5e1"/>
+                  <stop offset="70%" stop-color="#94a3b8"/>
+                  <stop offset="100%" stop-color="#475569"/>
+                </linearGradient>
+              </defs>
+              <rect x="8.5" y="38" width="2.5" height="16" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="17"  y="38" width="2.5" height="12" rx="1" fill="#d0d0d0" stroke="#aaa" stroke-width="0.3"/>
+              <rect x="4" y="23" width="20" height="15" fill="url(#bodyW)" rx="1"/>
+              <rect x="20.5" y="23" width="3.5" height="15" fill="#334155" opacity="0.55" rx="1"/>
+              <ellipse cx="14" cy="27" rx="6.5" ry="4" fill="#f8fafc" opacity="0.92"/>
+              <rect x="11.5" y="24.5" width="5" height="4.5" rx="0.7" fill="#e2e8f0"/>
+              <rect x="13"   y="25.5" width="2" height="2"   rx="0.3" fill="#ffffff" opacity="0.9"/>
+              <path d="M4,23 Q4,4 14,3 Q24,4 24,23 Z" fill="url(#domeW)" stroke="#94a3b8" stroke-width="0.5"/>
+              <ellipse cx="9.5" cy="10" rx="3.5" ry="5" fill="white" opacity="0.50"/>
+              <ellipse cx="8.5" cy="8.5" rx="1.8" ry="2.5" fill="white" opacity="0.72"/>
+            </svg>
+            Weiß 3.2V
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="panel-section">
+      <div class="sec-title">Analyse</div>
+      <div class="status-card" id="status-card">
+        <div><span class="status-dot"></span><span class="status-title" id="st-title">Offen</span></div>
+        <div class="status-sub" id="st-sub">Fehlend: + Kabel, − Kabel, Widerstand, LED</div>
+      </div>
+      <div id="ohm-panel">
+        <div id="ohm-line"></div>
+        <div style="font-size:10px;color:var(--muted);font-family:monospace;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px">Ohmsches Gesetz</div>
+        <div class="ohm-row"><span class="ohm-label">Batterie U<sub>Bat</sub></span><span class="ohm-val">9 V</span></div>
+        <div class="ohm-row"><span class="ohm-label">U<sub>LED</sub></span><span class="ohm-val" id="o-uf">—</span></div>
+        <div class="formula">U<sub>Bat</sub> − U<sub>LED</sub> = U<sub>R</sub></div>
+        <div class="ohm-row"><span class="ohm-label">U<sub>R</sub></span><span class="ohm-val" id="o-ur">—</span></div>
+        <div class="ohm-row"><span class="ohm-label">Widerstand R</span><span class="ohm-val" id="o-r">—</span></div>
+        <div class="formula">I = U<sub>R</sub> ÷ R</div>
+        <div class="status-card" id="result-card" style="margin-top:8px">
+          <div class="result-big" id="o-i">—</div>
+          <div class="result-note" id="o-note">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-reset" id="btn-calc" onclick="openCalc()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="8" y="5.5" width="8" height="3.5" rx=".6"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg> Rechner</button>
+      <button class="btn-reset" id="btn-undo" onclick="undo()" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg> Rückgängig</button>
+      <button class="btn-reset" onclick="resetAll()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.7L3 8"/><path d="M3 3v5h5"/></svg> Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─── Constants ───────────────────────────────────────────────────────────────
+const COLS = 30;
+const TOP_ROWS    = ['a','b','c','d','e'];
+const BOTTOM_ROWS = ['f','g','h','i','j'];
+const HOLE_SPACING = 0.25;   // world units between holes
+const RAIL_OFFSET  = 0.8;    // distance of rails from main grid
+
+// LED color map
+const LED_COLORS = {
+  red:    { hex: 0xef4444, css: '#ef4444' },
+  orange: { hex: 0xf97316, css: '#f97316' },
+  yellow: { hex: 0xf59e0b, css: '#f59e0b' },
+  green:  { hex: 0x22c55e, css: '#22c55e' },
+  blue:   { hex: 0x3b82f6, css: '#3b82f6' },
+  white:  { hex: 0xf0f4ff, css: '#f0f4ff' },
+};
+
+const WIRE_COLORS = {
+  red:    0xef4444,
+  blue:   0x3b82f6,
+  green:  0x22c55e,
+  yellow: 0xf59e0b,
+  black:  0x6b7280,
+};
+
+// ─── State ───────────────────────────────────────────────────────────────────
+const state = {
+  mode: 'wire',    // 'wire' | 'resistor' | 'led'
+  wireColor: 'red',
+  resistorValue: 330,
+  ledColor: 'red',
+  ledName: 'Rot',
+  ledVoltage: 1.8,
+  wireStart: null,  // holeId string
+  move: null,       // { type, hole, ... } aufgenommenes Teil
+  wires: [],
+  resistor: null,   // { row, col, endCol, value }
+  led: null,        // { row, col, color, voltage, name }
+  nextId: 0,
+};
+
+// ─── Three.js setup ──────────────────────────────────────────────────────────
+const canvas = document.getElementById('three-canvas');
+const wrap   = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf5f4f0);
+scene.fog = new THREE.Fog(0xf5f4f0, 20, 40);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.set(0, 6, 7);
+camera.lookAt(0, 0, 0);
+
+// Lights
+const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+scene.add(ambient);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.62);
+dirLight.position.set(5, 10, 6);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.left = -9; dirLight.shadow.camera.right = 9;
+dirLight.shadow.camera.top = 9; dirLight.shadow.camera.bottom = -9;
+dirLight.shadow.camera.near = 1; dirLight.shadow.camera.far = 40;
+dirLight.shadow.bias = -0.0004;
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight(0x4488ff, 0.2);
+fillLight.position.set(-5, 3, -3);
+scene.add(fillLight);
+
+// ─── Zoomen/Verschieben relativ zum Berührungspunkt ──────────────────────────
+const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.30);   // Boardoberfläche y = 0.30
+const _ray = new THREE.Raycaster();
+function screenToPlane(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+  _ray.setFromCamera(ndc, camera);
+  const out = new THREE.Vector3();
+  return _ray.ray.intersectPlane(_plane, out) ? out : null;
+}
+function clampTarget() {
+  orbit.target.x = Math.max(-9, Math.min(9, orbit.target.x));
+  orbit.target.z = Math.max(-7, Math.min(7, orbit.target.z));
+  orbit.target.y = Math.max(-1, Math.min(2, orbit.target.y));
+}
+// Der Punkt unter (fromX,fromY) soll nach der Kamera-Änderung unter (toX,toY) liegen
+function anchorPoint(P, toX, toY) {
+  if(!P) return;
+  const P2 = screenToPlane(toX, toY);
+  if(!P2) return;
+  orbit.target.x += P.x - P2.x;
+  orbit.target.z += P.z - P2.z;
+  clampTarget();
+  updateCamera();
+}
+
+// ─── Orbit Controls (manual implementation) ──────────────────────────────────
+const orbit = {
+  theta: 0.3,
+  phi: 1.1,
+  radius: 10,
+  target: new THREE.Vector3(0, 0, 0),
+  isDragging: false,
+  isPanning: false,
+  lastX: 0,
+  lastY: 0,
+};
+
+function updateCamera() {
+  orbit.phi = Math.max(0.1, Math.min(Math.PI * 0.48, orbit.phi));
+  orbit.radius = Math.max(1.5, Math.min(40, orbit.radius));
+  const x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+  const y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
+  const z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+  camera.position.set(x, y, z);
+  camera.lookAt(orbit.target);
+}
+updateCamera();
+
+canvas.addEventListener('mousedown', e => {
+  if(e.button === 0 && !e.shiftKey) { orbit.isDragging = true; }
+  if(e.button === 2 || (e.button === 0 && e.shiftKey)) { orbit.isPanning = true; }
+  orbit.lastX = e.clientX;
+  orbit.lastY = e.clientY;
+});
+
+window.addEventListener('mouseup', () => { orbit.isDragging = false; orbit.isPanning = false; });
+
+window.addEventListener('mousemove', e => {
+  const dx = e.clientX - orbit.lastX;
+  const dy = e.clientY - orbit.lastY;
+  orbit.lastX = e.clientX;
+  orbit.lastY = e.clientY;
+  if(orbit.isDragging) {
+    orbit.theta -= dx * 0.008;
+    orbit.phi   -= dy * 0.008;
+    updateCamera();
+  }
+  if(orbit.isPanning) {
+    const P = screenToPlane(e.clientX - dx, e.clientY - dy);
+    anchorPoint(P, e.clientX, e.clientY);
+  }
+});
+
+canvas.addEventListener('wheel', e => {
+  const P = screenToPlane(e.clientX, e.clientY);
+  orbit.radius *= Math.exp(e.deltaY * 0.0012);
+  updateCamera();
+  anchorPoint(P, e.clientX, e.clientY);
+  e.preventDefault();
+}, { passive: false });
+
+// Touch
+let touches = [];
+let touchTap = null;   // { x, y, t, moved } für Antippen-Erkennung
+function panScreen(dx, dy) {
+  const right = new THREE.Vector3();
+  right.crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up).normalize();
+  const k = orbit.radius * 0.0012;
+  orbit.target.addScaledVector(right, -dx * k);
+  orbit.target.addScaledVector(camera.up, dy * k);
+}
+canvas.addEventListener('touchstart', e => {
+  touches = Array.from(e.touches);
+  if(e.touches.length === 1) touchTap = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), moved: false };
+  else if(touchTap) touchTap.moved = true;
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if(e.touches.length === 1 && touches.length === 1) {
+    const dx = e.touches[0].clientX - touches[0].clientX;
+    const dy = e.touches[0].clientY - touches[0].clientY;
+    if(touchTap && Math.hypot(e.touches[0].clientX - touchTap.x, e.touches[0].clientY - touchTap.y) > 10) touchTap.moved = true;
+    orbit.theta -= dx * 0.008;
+    orbit.phi   -= dy * 0.008;
+    updateCamera();
+  }
+  if(e.touches.length === 2 && touches.length === 2) {
+    const d0 = Math.hypot(touches[0].clientX-touches[1].clientX, touches[0].clientY-touches[1].clientY);
+    const d1 = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    const c0x = (touches[0].clientX + touches[1].clientX) / 2, c0y = (touches[0].clientY + touches[1].clientY) / 2;
+    const c1x = (e.touches[0].clientX + e.touches[1].clientX) / 2, c1y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const P = screenToPlane(c0x, c0y);                 // Punkt, der unter den Fingern liegt
+    orbit.radius *= d0 / Math.max(d1, 1);
+    updateCamera();
+    anchorPoint(P, c1x, c1y);                          // … bleibt unter den Fingern (zoomen + schieben)
+  }
+  touches = Array.from(e.touches);
+  e.preventDefault();
+}, { passive: false });
+
+// ─── Raycaster for hole picking ───────────────────────────────────────────────
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let isDragStart = false;
+let mouseDownPos = { x: 0, y: 0 };
+
+canvas.addEventListener('mousedown', e => {
+  mouseDownPos = { x: e.clientX, y: e.clientY };
+  isDragStart = true;
+});
+
+canvas.addEventListener('mouseup', e => {
+  if(!isDragStart) return;
+  const dx = Math.abs(e.clientX - mouseDownPos.x);
+  const dy = Math.abs(e.clientY - mouseDownPos.y);
+  if(dx < 5 && dy < 5) handleCanvasClick(e);
+  isDragStart = false;
+});
+
+canvas.addEventListener('touchend', e => {
+  if(touchTap && !touchTap.moved && e.touches.length === 0 && e.changedTouches.length === 1 && Date.now() - touchTap.t < 600) {
+    const t = e.changedTouches[0];
+    handleCanvasClickAt(t.clientX, t.clientY);
+  }
+  if(e.touches.length === 0) touchTap = null;
+  e.preventDefault();
+}, { passive: false });
+
+// Right-click to delete
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  handleRightClick(e);
+});
+
+// ─── World geometry maps ──────────────────────────────────────────────────────
+const holeObjects = new Map();  // holeId -> THREE.Mesh
+const holePositions = new Map(); // holeId -> THREE.Vector3
+const holeData = new Map();      // holeId -> { type:'rail'|'grid', rail?, row?, col }
+
+// ─── Build Breadboard ─────────────────────────────────────────────────────────
+// Lochgeometrie (quadratisch, schräger Rand, schwarzer Grund)
+const HOLE_OPEN = 0.165;   // Öffnung an der Oberfläche
+const HOLE_BASE = 0.085;   // Öffnung nach der Schräge
+const CH_DEPTH  = 0.034;   // Tiefe der Schräge
+const PIT_DEPTH = 0.30;    // schwarzer Schacht darunter
+const holeFloorGeo = new THREE.PlaneGeometry(0.20, 0.20);   // Pick-/Farbfläche am Lochgrund
+
+function buildBreadboard() {
+  const bbW = COLS * HOLE_SPACING + 1.4;
+  const M   = 1.2;                                  // Rand → erste Gitterreihe
+  const bbH = 2 * M + 9 * HOLE_SPACING + 0.8;       // 10 Reihen + Mittelgraben
+  const PCB_H = 0.60;
+  const TOP = PCB_H / 2;
+  const BOT = -PCB_H / 2;
+
+  // ── Boardkörper: Seiten + Boden (Deckfläche folgt als Platte mit echten Löchern) ──
+  const pcbGeo = new THREE.BoxGeometry(bbW, PCB_H, bbH);
+  const pcbMats = [
+    new THREE.MeshStandardMaterial({ color: 0xf0eadc, roughness: 0.6 }),  // +x
+    new THREE.MeshStandardMaterial({ color: 0xf0eadc, roughness: 0.6 }),  // -x
+    new THREE.MeshStandardMaterial({ color: 0xf5f0e8, roughness: 0.55 }), // top (entfernt)
+    new THREE.MeshStandardMaterial({ color: 0xaaa396, roughness: 0.7 }),  // bottom
+    new THREE.MeshStandardMaterial({ color: 0xf2ecdf, roughness: 0.6 }),  // +z
+    new THREE.MeshStandardMaterial({ color: 0xf2ecdf, roughness: 0.6 }),  // -z
+  ];
+  pcbGeo.groups = pcbGeo.groups.filter(g => g.materialIndex !== 2);
+  const pcb = new THREE.Mesh(pcbGeo, pcbMats);
+  pcb.receiveShadow = true; pcb.castShadow = true;
+  scene.add(pcb);
+
+  // ── Boden (nimmt Schatten auf, damit Board und Batterie sichtbar „stehen“) ──
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(60, 64),
+    new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 1 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = BOT - 0.002;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // ── Lochpositionen ──
+  const startX    = -(COLS-1)*HOLE_SPACING/2;
+  const topStartZ = -bbH/2 + M;
+  const botStartZ =  bbH/2 - M - (BOTTOM_ROWS.length-1)*HOLE_SPACING;
+  // Abstand vom Rand: rote Linie | + Löcher | − Löcher | blaue Linie | Zahlen | Gitter
+  const RAIL = { redLine:0.14, pos:0.36, neg:0.61, blueLine:0.83, nums:1.02 };
+  const railZ = {
+    'rail-top-pos':    -bbH/2 + RAIL.pos,
+    'rail-top-neg':    -bbH/2 + RAIL.neg,
+    'rail-bottom-pos':  bbH/2 - RAIL.pos,
+    'rail-bottom-neg':  bbH/2 - RAIL.neg,
+  };
+  const holeList = [];
+  function makeHole(id, x, z, type, meta) {
+    const mesh = new THREE.Mesh(holeFloorGeo, defaultHoleMat.clone());
+    mesh.rotation.x = -Math.PI/2;
+    mesh.position.set(x, TOP - CH_DEPTH - 0.002, z);
+    mesh.userData = { holeId: id, type, ...meta };
+    scene.add(mesh);
+    holeObjects.set(id, mesh);
+    holePositions.set(id, new THREE.Vector3(x, TOP, z));
+    holeData.set(id, { type, ...meta });
+    holeList.push({ x, z });
+  }
+  Object.entries(railZ).forEach(([railId, z]) => {
+    for(let i=0; i<COLS; i++) makeHole(`${railId}-${i}`, startX + i*HOLE_SPACING, z, 'rail', { rail: railId, idx: i });
+  });
+  TOP_ROWS.forEach((row, ri) => {
+    for(let col=1; col<=COLS; col++)
+      makeHole(`${row}${col}`, startX + (col-1)*HOLE_SPACING, topStartZ + ri*HOLE_SPACING, 'grid', { row, col });
+  });
+  BOTTOM_ROWS.forEach((row, ri) => {
+    for(let col=1; col<=COLS; col++)
+      makeHole(`${row}${col}`, startX + (col-1)*HOLE_SPACING, botStartZ + ri*HOLE_SPACING, 'grid', { row, col });
+  });
+
+  // ── Deckplatte mit quadratischen Aussparungen ──
+  // ShapeGeometry (x,y) → nach rotateX(-90°) liegt y auf -z, daher y = -z
+  const HO = HOLE_OPEN / 2, HB = HOLE_BASE / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-bbW/2, -bbH/2); shape.lineTo(bbW/2, -bbH/2);
+  shape.lineTo(bbW/2, bbH/2);   shape.lineTo(-bbW/2, bbH/2); shape.lineTo(-bbW/2, -bbH/2);
+  holeList.forEach(({x,z}) => {
+    const y = -z;
+    const h = new THREE.Path();
+    h.moveTo(x-HO, y-HO); h.lineTo(x-HO, y+HO); h.lineTo(x+HO, y+HO); h.lineTo(x+HO, y-HO); h.lineTo(x-HO, y-HO);
+    shape.holes.push(h);
+  });
+  const plateGeo = new THREE.ShapeGeometry(shape);
+  plateGeo.rotateX(-Math.PI/2);
+  const plate = new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0xf5f0e8, roughness: 0.55 }));
+  plate.position.y = TOP;
+  plate.receiveShadow = true; plate.castShadow = true;
+  scene.add(plate);
+
+  // ── Schrägen (4 Flächen je Loch) + schwarzer Schacht, je als ein gemergtes Mesh ──
+  const chPos = [], pitPos = [];
+  const yT = TOP, yB = TOP - CH_DEPTH, yP = yB - PIT_DEPTH;
+  function quad(arr, a, b, c, d) { arr.push(...a, ...b, ...c,  ...a, ...c, ...d); }
+  holeList.forEach(({x,z}) => {
+    const T = [[x-HO,yT,z-HO],[x+HO,yT,z-HO],[x+HO,yT,z+HO],[x-HO,yT,z+HO]];
+    const B = [[x-HB,yB,z-HB],[x+HB,yB,z-HB],[x+HB,yB,z+HB],[x-HB,yB,z+HB]];
+    for(let i=0;i<4;i++){ const j=(i+1)%4; quad(chPos, T[i], T[j], B[j], B[i]); }
+    const P = [[x-HB,yP,z-HB],[x+HB,yP,z-HB],[x+HB,yP,z+HB],[x-HB,yP,z+HB]];
+    for(let i=0;i<4;i++){ const j=(i+1)%4; quad(pitPos, B[i], B[j], P[j], P[i]); }
+  });
+  const chGeo = new THREE.BufferGeometry();
+  chGeo.setAttribute('position', new THREE.Float32BufferAttribute(chPos, 3));
+  chGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(chGeo, new THREE.MeshStandardMaterial({ color: 0xf5f0e8, roughness: 0.55, side: THREE.DoubleSide })));
+  const pitGeo = new THREE.BufferGeometry();
+  pitGeo.setAttribute('position', new THREE.Float32BufferAttribute(pitPos, 3));
+  scene.add(new THREE.Mesh(pitGeo, new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide })));
+
+  // Mittelgraben (leicht abgesetzt)
+  const gutter = new THREE.Mesh(
+    new THREE.PlaneGeometry(bbW - 0.3, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0xd2ccbe, roughness: 0.8 })
+  );
+  gutter.rotation.x = -Math.PI/2;
+  gutter.position.set(0, TOP + 0.0015, 0);
+  scene.add(gutter);
+
+  buildSilkscreen(bbW, bbH, TOP, startX, topStartZ, botStartZ, RAIL);
+  buildBattery(BOT);
+}
+
+function buildSilkscreen(bbW, bbH, TOP, startX, topStartZ, botStartZ, RAIL) {
+  // Gleicher Massstab in x und z → Schrift nicht verzerrt
+  const k = 460;                                  // Pixel pro Einheit
+  const W = Math.round(bbW * k), H = Math.round(bbH * k);
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const toX = x => (x + bbW/2) * k;
+  const toZ = z => (z + bbH/2) * k;
+
+  const RED = '#d62020', BLUE = '#1f4fd8';
+  const xa = toX(startX - 0.17), xb = toX(-startX + 0.17);
+  function hline(z, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 0.022 * k; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(xa, toZ(z)); ctx.lineTo(xb, toZ(z)); ctx.stroke();
+  }
+  // oben: Rand → rot (+) → Löcher + → Löcher − → blau (−) → Zahlen → Gitter; unten gespiegelt
+  hline(-bbH/2 + RAIL.redLine,  RED);
+  hline(-bbH/2 + RAIL.blueLine, BLUE);
+  hline( bbH/2 - RAIL.redLine,  RED);
+  hline( bbH/2 - RAIL.blueLine, BLUE);
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  // Spaltennummern (alle 5) zwischen blauer Linie und Gitter
+  ctx.fillStyle = '#4a4a4a';
+  ctx.font = `600 ${0.115*k}px Arial, Helvetica, sans-serif`;
+  for(let col=1; col<=COLS; col++) {
+    if(col % 5 !== 0) continue;
+    const cx = toX(startX + (col-1)*HOLE_SPACING);
+    ctx.fillText(col, cx, toZ(-bbH/2 + RAIL.nums));
+    ctx.fillText(col, cx, toZ( bbH/2 - RAIL.nums));
+  }
+
+  // Reihenbuchstaben A–J links und rechts
+  const letters = ['A','B','C','D','E','F','G','H','I','J'];
+  const lx1 = toX(startX - 0.42), lx2 = toX(-startX + 0.42);
+  TOP_ROWS.forEach((r, i) => {
+    const zz = toZ(topStartZ + i*HOLE_SPACING);
+    ctx.fillText(letters[i], lx1, zz); ctx.fillText(letters[i], lx2, zz);
+  });
+  BOTTOM_ROWS.forEach((r, i) => {
+    const zz = toZ(botStartZ + i*HOLE_SPACING);
+    ctx.fillText(letters[TOP_ROWS.length+i], lx1, zz); ctx.fillText(letters[TOP_ROWS.length+i], lx2, zz);
+  });
+
+  // + / − an den Schienenenden (bei roter Linie = +, bei blauer Linie = −)
+  ctx.font = `700 ${0.19*k}px Arial, Helvetica, sans-serif`;
+  [toX(startX - 0.42), toX(-startX + 0.42)].forEach(sx => {
+    ctx.fillStyle = RED;
+    ctx.fillText('+', sx, toZ(-bbH/2 + RAIL.pos)); ctx.fillText('+', sx, toZ(bbH/2 - RAIL.pos));
+    ctx.fillStyle = BLUE;
+    ctx.fillText('−', sx, toZ(-bbH/2 + RAIL.neg)); ctx.fillText('−', sx, toZ(bbH/2 - RAIL.neg));
+  });
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mat  = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(bbW, bbH), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, TOP + 0.003, 0);
+  scene.add(mesh);
+}
+
+// ─── Battery ──────────────────────────────────────────────────────────────────
+const batteryPoleObjects = {};
+
+function buildBattery(BOT) {
+  const bbW = COLS * HOLE_SPACING + 1.4;
+  const bx  = bbW / 2 + 1.25;
+  const by  = BOT;     // steht auf dem Boden (Unterkante Board)
+  const bz  = 0.0;
+
+  // ── Real PP3 / 6LR61 proportions (48.5 × 26.5 × 17.5 mm, scale ≈ 30mm/unit) ──
+  const bH  = 1.62;   // total height of plastic body
+  const bW  = 0.88;   // width  (X)
+  const bD  = 0.58;   // depth  (Z)
+
+  const metalMat    = new THREE.MeshStandardMaterial({ color: 0xeef0f3, roughness: 0.08, metalness: 0.30 });
+  const terminalMat = new THREE.MeshStandardMaterial({ color: 0xdde0e4, roughness: 0.08, metalness: 0.30 });
+  const darkMat     = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.55, metalness: 0.05 });
+
+  // ── 1. Main body — matte black plastic ──
+  // Use multi-material so each face is consistent black
+  const bodyGeo = new THREE.BoxGeometry(bW, bH, bD);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3a7358, roughness: 0.45, metalness: 0.08 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.set(bx, by + bH / 2, bz);
+  body.castShadow = true;
+  scene.add(body);
+
+  // ── 2. Subtle horizontal ribs (moulding seams on real batteries) ──
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x213830, roughness: 0.6 });
+  [0.05, bH - 0.05, bH * 0.33, bH * 0.66].forEach(yOff => {
+    const rg = new THREE.BoxGeometry(bW + 0.003, 0.014, bD + 0.003);
+    const rm = new THREE.Mesh(rg, ribMat);
+    rm.position.set(bx, by + yOff, bz);
+    scene.add(rm);
+  });
+
+  // ── 3. Rounded bottom foot (slight chamfer illusion) ──
+  const footGeo = new THREE.BoxGeometry(bW - 0.05, 0.04, bD - 0.05);
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x1a2e26, roughness: 0.75 });
+  const foot = new THREE.Mesh(footGeo, footMat);
+  foot.position.set(bx, by + 0.02, bz);
+  scene.add(foot);
+
+  // ── 4. Metal top cap ──
+  const capH  = 0.12;
+  const capW  = bW - 0.04;
+  const capD  = bD - 0.04;
+  const capGeo = new THREE.BoxGeometry(capW, capH, capD);
+  // Emissive silver-grey so it's always bright regardless of lighting
+  const brightCapMat = new THREE.MeshStandardMaterial({
+    color: 0xb8bec5, roughness: 0.20, metalness: 0.30,
+    emissive: 0x888e94, emissiveIntensity: 0.55,
+  });
+  const cap = new THREE.Mesh(capGeo, brightCapMat);
+  cap.position.set(bx, by + bH + capH / 2, bz);
+  scene.add(cap);
+
+  // Dark seam between green body and silver cap
+  const seamGeo = new THREE.BoxGeometry(bW + 0.002, 0.018, bD + 0.002);
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.9 });
+  const seam = new THREE.Mesh(seamGeo, seamMat);
+  seam.position.set(bx, by + bH, bz);
+  scene.add(seam);
+
+  // ── 5. Terminal platform ──
+  const platH = 0.055;
+  const platGeo = new THREE.BoxGeometry(capW * 0.92, platH, capD * 0.96);
+  const platMat = new THREE.MeshStandardMaterial({
+    color: 0xb0b8be, roughness: 0.18, metalness: 0.30,
+    emissive: 0x777e84, emissiveIntensity: 0.50,
+  });
+  const plat = new THREE.Mesh(platGeo, platMat);
+  plat.position.set(bx, by + bH + capH + platH / 2, bz);
+  scene.add(plat);
+
+  // ── 6. Positive terminal (+): larger cylinder ──
+  // On a real Varta 9V: + is Ø 9.5 mm, − is Ø 7 mm, spaced ~12 mm apart
+  const posZ  = bz + capD * 0.23;
+  const posR  = 0.115;   // much larger — clearly visible
+  const negZ  = bz - capD * 0.23;
+  const negR  = 0.082;
+  const termH = 0.18;    // taller posts
+  const topY  = by + bH + capH + platH;
+
+  const collarMat   = new THREE.MeshStandardMaterial({ color: 0x1e2e28, roughness: 0.6, metalness: 0.2 });
+  const topDiscMatP = new THREE.MeshStandardMaterial({ color: 0xf5f7f9, roughness: 0.05, metalness: 0.30 });
+
+  // ── Positive (+): large bright silver cylinder with red base ring ──
+  // Red identification ring around base
+  const redRingGeo = new THREE.CylinderGeometry(posR + 0.012, posR + 0.012, 0.030, 32);
+  const redRingMat = new THREE.MeshStandardMaterial({ color: 0xcc1111, roughness: 0.4, metalness: 0.1 });
+  const redRing = new THREE.Mesh(redRingGeo, redRingMat);
+  redRing.position.set(bx, topY + 0.015, posZ);
+  scene.add(redRing);
+
+  // Dark recess collar
+  const collarGeoP = new THREE.CylinderGeometry(posR + 0.012, posR + 0.012, 0.022, 32);
+  const collarP = new THREE.Mesh(collarGeoP, collarMat);
+  collarP.position.set(bx, topY + 0.011, posZ);
+  // (Kragen entfernt: verdeckte den Ring)
+
+  // Main terminal post
+  const posGeo = new THREE.CylinderGeometry(posR, posR, termH, 32);
+  const posPost = new THREE.Mesh(posGeo, terminalMat);
+  posPost.position.set(bx, topY + termH / 2, posZ);
+  posPost.userData = { pole: 'positive' };
+  scene.add(posPost);
+  batteryPoleObjects['bat-pos'] = posPost;
+
+  // Bright top disc
+  const topDiscP = new THREE.Mesh(
+    new THREE.CylinderGeometry(posR + 0.002, posR + 0.002, 0.008, 32),
+    topDiscMatP
+  );
+  topDiscP.position.set(bx, topY + termH + 0.004, posZ);
+  scene.add(topDiscP);
+
+  holePositions.set('bat-pos', new THREE.Vector3(bx, topY + termH + 0.012, posZ));
+
+  // ── Negative (−): smaller cylinder with black base ring ──
+  const blackRingGeo = new THREE.CylinderGeometry(negR + 0.012, negR + 0.012, 0.030, 28);
+  const blackRingMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+  const blackRing = new THREE.Mesh(blackRingGeo, blackRingMat);
+  blackRing.position.set(bx, topY + 0.015, negZ);
+  scene.add(blackRing);
+
+  const collarGeoN = new THREE.CylinderGeometry(negR + 0.010, negR + 0.010, 0.022, 28);
+  const collarN = new THREE.Mesh(collarGeoN, collarMat);
+  collarN.position.set(bx, topY + 0.011, negZ);
+  // (Kragen entfernt)
+
+  const negGeo = new THREE.CylinderGeometry(negR, negR, termH, 28);
+  const negPost = new THREE.Mesh(negGeo, terminalMat);
+  negPost.position.set(bx, topY + termH / 2, negZ);
+  negPost.userData = { pole: 'negative' };
+  scene.add(negPost);
+  batteryPoleObjects['bat-neg'] = negPost;
+
+  const topDiscN = new THREE.Mesh(
+    new THREE.CylinderGeometry(negR + 0.002, negR + 0.002, 0.008, 28),
+    topDiscMatP
+  );
+  topDiscN.position.set(bx, topY + termH + 0.004, negZ);
+  scene.add(topDiscN);
+
+  holePositions.set('bat-neg', new THREE.Vector3(bx, topY + termH + 0.012, negZ));
+
+  // Beschriftung als Schild über den Polen (von jeder Seite lesbar)
+  function poleLabel(txt, col, z) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = col; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 96px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(txt, 64, 70);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    sp.scale.set(0.2, 0.2, 1);
+    sp.position.set(bx + 0.30, topY + termH + 0.06, z);
+    sp.renderOrder = 20;
+    scene.add(sp);
+  }
+  poleLabel('+', '#dc2626', posZ);
+  poleLabel('−', '#2563eb', negZ);
+}
+
+// ─── 3D Component builders ────────────────────────────────────────────────────
+const sceneComponents = [];  // track for removal
+
+function clearSceneComponents() {
+  sceneComponents.forEach(obj => scene.remove(obj));
+  sceneComponents.length = 0;
+}
+
+const BOARD_TOP_Y = 0.30;   // Oberkante Board (PCB_H/2); Bauteile sind für Oberfläche y=0 gebaut
+function addToScene(obj) {
+  obj.position.y += BOARD_TOP_Y;
+  scene.add(obj);
+  sceneComponents.push(obj);
+  return obj;
+}
+
+function buildResistor3D() {
+  if(!state.resistor) return;
+  const r = state.resistor;
+  const p1 = holePositions.get(`${r.row}${r.col}`);
+  const p2 = holePositions.get(`${r.row}${r.endCol}`);
+  if(!p1 || !p2) return;
+
+  const cx = (p1.x + p2.x) / 2;
+  const cz = p1.z;
+  const pinSpan = p2.x - p1.x;
+
+  // ── Dimensions matching a real ¼W resistor ──
+  const bodyR   = 0.060;
+  const bodyLen = pinSpan * 0.50;
+  const bodyY   = 0.340;   // noch höher
+  const pinR    = 0.008;
+  const hLen    = (pinSpan - bodyLen) / 2;
+
+  // ── Lead material: tinned copper (silver-grey, metallic) ──
+  const leadMat = new THREE.MeshStandardMaterial({
+    color: 0xb8b8b8, metalness: 0.30, roughness: 0.12
+  });
+
+  // ── Pin 1: vertical contact going DOWN into the hole and UP to body ──
+  const pin1TotalH = bodyY + 0.06;
+  const pin1Geo = new THREE.CylinderGeometry(pinR, pinR, pin1TotalH, 8);
+  const pin1 = new THREE.Mesh(pin1Geo, leadMat);
+  pin1.position.set(p1.x, bodyY / 2 - 0.03, cz);
+  addToScene(pin1);
+
+  // ── Pin 2 ──
+  const pin2 = new THREE.Mesh(pin1Geo.clone(), leadMat);
+  pin2.position.set(p2.x, bodyY / 2 - 0.03, cz);
+  addToScene(pin2);
+
+  // ── Horizontal leads (flat section between pin top and body) ──
+  const hGeo = new THREE.CylinderGeometry(pinR, pinR, hLen, 8);
+  hGeo.rotateZ(Math.PI / 2);
+
+  const hLead1 = new THREE.Mesh(hGeo, leadMat);
+  hLead1.position.set(p1.x + hLen / 2, bodyY, cz);
+  addToScene(hLead1);
+
+  const hLead2 = new THREE.Mesh(hGeo.clone(), leadMat);
+  hLead2.position.set(p2.x - hLen / 2, bodyY, cz);
+  addToScene(hLead2);
+
+  // ── Body: cylinder lying along X-axis ──
+  const bodyGeo = new THREE.CylinderGeometry(bodyR, bodyR, bodyLen, 32);
+  bodyGeo.rotateZ(Math.PI / 2);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xd4a84b,   // warm sandy beige (carbon-film ceramic)
+    roughness: 0.50,
+    metalness: 0.0,
+  });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.set(cx, bodyY, cz);
+  body.castShadow = true;
+  addToScene(body);
+
+  // ── End caps: slightly darker, smaller radius for realistic shoulder ──
+  const capGeo = new THREE.CylinderGeometry(bodyR * 0.96, bodyR * 0.96, 0.014, 32);
+  capGeo.rotateZ(Math.PI / 2);
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xa07830, roughness: 0.55 });
+  [-1, 1].forEach(s => {
+    const cap = new THREE.Mesh(capGeo.clone(), capMat);
+    cap.position.set(cx + s * (bodyLen / 2 - 0.007), bodyY, cz);
+    addToScene(cap);
+  });
+
+  // ── 4-band colour code ──
+  const bandColorMap = {
+    100:  [0x8B4513, 0x111111, 0x8B4513, 0xc9a227], // brn-blk-brn-gold
+    150:  [0x8B4513, 0x22bb44, 0x8B4513, 0xc9a227], // brn-grn-brn-gold
+    220:  [0xdd2222, 0xdd2222, 0x8B4513, 0xc9a227], // red-red-brn-gold
+    330:  [0xff6600, 0xff6600, 0x8B4513, 0xc9a227], // org-org-brn-gold
+    470:  [0xddaa00, 0x8855ee, 0x8B4513, 0xc9a227], // yel-vio-brn-gold
+    680:  [0x2244cc, 0x999999, 0x8B4513, 0xc9a227], // blu-gry-brn-gold
+    1000: [0x8B4513, 0x111111, 0xdd2222, 0xc9a227], // brn-blk-red-gold
+    2200: [0xdd2222, 0xdd2222, 0xdd2222, 0xc9a227], // red-red-red-gold
+  };
+  const bands = bandColorMap[r.value] || bandColorMap[330];
+
+  // Band positions: 3 value bands on left side, 1 tolerance band spaced right
+  const bw = bodyLen * 0.075;
+  const bandGeo = new THREE.CylinderGeometry(bodyR + 0.003, bodyR + 0.003, bw, 32);
+  bandGeo.rotateZ(Math.PI / 2);
+
+  // 3 value bands clustered left-of-centre, tolerance band to right
+  const offsets = [-0.30, -0.16, -0.02, 0.26];
+  bands.forEach((color, i) => {
+    const bMat = new THREE.MeshStandardMaterial({
+      color,
+      roughness: i === 3 ? 0.25 : 0.45,
+      metalness: i === 3 ? 0.55 : 0.0,
+    });
+    const band = new THREE.Mesh(bandGeo.clone(), bMat);
+    band.position.set(cx + offsets[i] * bodyLen, bodyY, cz);
+    addToScene(band);
+  });
+
+  // ── Tiny solder blobs at hole contacts (copper-coloured sphere) ──
+  const solderGeo = new THREE.SphereGeometry(0.016, 10, 8);
+  const solderMat = new THREE.MeshStandardMaterial({
+    color: 0xc8a850, metalness: 0.7, roughness: 0.35
+  });
+  [p1.x, p2.x].forEach(px => {
+    const blob = new THREE.Mesh(solderGeo, solderMat);
+    blob.position.set(px, 0.012, cz);
+    addToScene(blob);
+  });
+}
+
+function buildLED3D(ledGlows) {
+  if(!state.led) return;
+  const l = state.led;
+  const p1 = holePositions.get(`${l.row}${l.col}`);
+  const p2 = holePositions.get(`${l.row}${l.col+1}`);
+  if(!p1 || !p2) return;
+
+  const cx = (p1.x + p2.x) / 2;
+  const cz = (p1.z + p2.z) / 2;
+  const lc  = LED_COLORS[l.color] || LED_COLORS.red;
+
+  // ── Dimensions of a real T-1¾ (5 mm) LED ──
+  const ledR       = 0.080;
+  const cylH       = 0.085;
+  const bodyBaseY  = 0.30;
+
+  // ─── Leads ──────────────────────────────────────────────────────────────
+  const leadMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.30, roughness: 0.10 });
+
+  // Die LED-Pins stecken in p1 (Anode) und p2 (Kathode), Körper ist bei cx/cz
+  // Beide Löcher sind auf gleicher Z-Linie, Abstand = HOLE_SPACING (0.25) in X
+
+  // Vertikale Pins: von Loch nach oben bis Körperbasis
+  const anodeTotal   = bodyBaseY + 0.06;
+  const cathodeTotal = bodyBaseY - 0.02 + 0.06;
+
+  const anodePin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0085, 0.0085, anodeTotal, 10),
+    leadMat
+  );
+  anodePin.position.set(p1.x, anodeTotal / 2 - 0.06, p1.z);
+  addToScene(anodePin);
+
+  const cathodePin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0085, 0.0085, cathodeTotal, 10),
+    leadMat
+  );
+  cathodePin.position.set(p2.x, cathodeTotal / 2 - 0.06, p2.z);
+  addToScene(cathodePin);
+
+  // Horizontale Arme von Pinoberkante zur Körpermitte (nur X-Achse nötig, Z ist gleich)
+  const armLenA = Math.abs(cx - p1.x);
+  if(armLenA > 0.002) {
+    const armA = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0085, 0.0085, armLenA, 8),
+      leadMat
+    );
+    armA.rotation.z = Math.PI / 2;
+    armA.position.set((p1.x + cx) / 2, bodyBaseY, p1.z);
+    addToScene(armA);
+  }
+
+  const armLenC = Math.abs(cx - p2.x);
+  if(armLenC > 0.002) {
+    const armC = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0085, 0.0085, armLenC, 8),
+      leadMat
+    );
+    armC.rotation.z = Math.PI / 2;
+    armC.position.set((p2.x + cx) / 2, bodyBaseY - 0.02, p2.z);
+    addToScene(armC);
+  }
+
+  // Solder blobs
+  const solderGeo = new THREE.SphereGeometry(0.016, 10, 8);
+  const solderMat = new THREE.MeshStandardMaterial({ color: 0xc8a850, metalness: 0.7, roughness: 0.35 });
+  [p1, p2].forEach(p => {
+    const blob = new THREE.Mesh(solderGeo, solderMat);
+    blob.position.set(p.x, 0.012, p.z);
+    addToScene(blob);
+  });
+
+  // ─── Plastic lens body ───────────────────────────────────────────────────
+  const lensColor = ledGlows ? new THREE.Color(lc.hex) : new THREE.Color(lc.hex).multiplyScalar(0.58);   // aus: dunkler, an: leuchtend
+  const lensMat = new THREE.MeshStandardMaterial({
+    color:             lensColor,
+    emissive:          lc.hex,
+    emissiveIntensity: ledGlows ? 0.85 : 0.0,
+    transparent:       true,
+    opacity:           ledGlows ? 0.95 : 0.90,
+    roughness:         ledGlows ? 0.04 : 0.40,
+    metalness:         0.0,
+  });
+
+  // Straight cylinder base
+  const cylGeo = new THREE.CylinderGeometry(ledR, ledR, cylH, 36);
+  const cyl = new THREE.Mesh(cylGeo, lensMat);
+  cyl.position.set(cx, bodyBaseY + cylH / 2, cz);
+  cyl.castShadow = true;
+  addToScene(cyl);
+
+  // Dome — full hemisphere
+  const domeGeo = new THREE.SphereGeometry(ledR, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const dome = new THREE.Mesh(domeGeo, lensMat.clone());
+  dome.position.set(cx, bodyBaseY + cylH, cz);
+  addToScene(dome);
+
+  // ─── Cathode flat (one side of the cylinder is shaved flat in real LEDs) ──
+  // Simulate with a dark rectangle slightly inset on the cathode side
+  const flatSide = p2.x >= cx ? 1 : -1;
+  const flatGeo  = new THREE.BoxGeometry(0.008, cylH * 0.95, ledR * 0.55);
+  const flatMat  = new THREE.MeshStandardMaterial({
+    color: ledGlows ? lc.hex : 0xbbbbaa,
+    transparent: true, opacity: 0.6, roughness: 0.1,
+  });
+  const flat = new THREE.Mesh(flatGeo, flatMat);
+  flat.position.set(cx + flatSide * (ledR - 0.003), bodyBaseY + cylH / 2, cz);
+  addToScene(flat);
+
+  // ─── Internal reflector cup (silver bowl inside the base) ───────────────
+  const reflR = ledR * 0.62;
+  const reflGeo = new THREE.CylinderGeometry(reflR * 0.6, reflR, 0.038, 28);
+  const reflMat = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, metalness: 0.30, roughness: 0.08 });
+  const refl = new THREE.Mesh(reflGeo, reflMat);
+  refl.position.set(cx, bodyBaseY + 0.019, cz);
+  addToScene(refl);
+
+  // ─── Bond wires (anode/cathode posts inside the cup) ────────────────────
+  // Anode post: taller
+  const postMatA = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, metalness: 0.30, roughness: 0.1 });
+  const postGeoA = new THREE.CylinderGeometry(0.007, 0.007, 0.028, 8);
+  const postA = new THREE.Mesh(postGeoA, postMatA);
+  postA.position.set(cx - 0.015, bodyBaseY + 0.042, cz);
+  addToScene(postA);
+
+  // Cathode post: shorter
+  const postGeoC = new THREE.CylinderGeometry(0.007, 0.007, 0.016, 8);
+  const postC = new THREE.Mesh(postGeoC, postMatA);
+  postC.position.set(cx + 0.015, bodyBaseY + 0.036, cz);
+  addToScene(postC);
+
+  // ─── Semiconductor die (tiny square chip on top of anode post) ──────────
+  const dieGeo = new THREE.BoxGeometry(0.020, 0.007, 0.020);
+  const dieMat = new THREE.MeshStandardMaterial({
+    color:             lc.hex,
+    emissive:          lc.hex,
+    emissiveIntensity: ledGlows ? 3.0 : 0.05,
+    roughness: 0.3,
+  });
+  const die = new THREE.Mesh(dieGeo, dieMat);
+  die.position.set(cx - 0.015, bodyBaseY + 0.060, cz);
+  addToScene(die);
+
+  // ─── Bond wire: thin arc from die to cathode post ───────────────────────
+  const bondLen = 0.038;
+  const bondGeo = new THREE.CylinderGeometry(0.0018, 0.0018, bondLen, 5);
+  const bondMat = new THREE.MeshStandardMaterial({ color: 0xf0d060, metalness: 1.0, roughness: 0.05 });
+  const bond = new THREE.Mesh(bondGeo, bondMat);
+  bond.rotation.z = Math.PI / 4.5;
+  bond.position.set(cx, bodyBaseY + 0.060, cz);
+  addToScene(bond);
+
+  // ─── Glow when lit ──────────────────────────────────────────────────────
+  if(ledGlows) {
+    // dezentes farbiges Licht auf das Board (kein Überstrahlen)
+    const ptLight = new THREE.PointLight(lc.hex, 1.3, 1.3, 2);
+    ptLight.position.set(cx, bodyBaseY + cylH + ledR, cz);
+    addToScene(ptLight);
+
+    // weicher Schein: Sprite mit radialem Farbverlauf (blickt immer zur Kamera)
+    const gc = document.createElement('canvas'); gc.width = gc.height = 128;
+    const g = gc.getContext('2d');
+    const col = '#' + lc.hex.toString(16).padStart(6, '0');
+    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0.00, col + 'cc');
+    grad.addColorStop(0.35, col + '66');
+    grad.addColorStop(1.00, col + '00');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    const glowMat = new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, opacity: 0.55
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.scale.set(1.05, 1.05, 1);
+    glow.position.set(cx, bodyBaseY + cylH * 0.7, cz);
+    glow.renderOrder = 10;
+    addToScene(glow);
+  }
+}
+
+function addWorld(obj) {            // Weltkoordinaten (kein Board-Offset)
+  scene.add(obj);
+  sceneComponents.push(obj);
+  return obj;
+}
+
+function buildWires3D() {
+  const pinMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.3, roughness: 0.25 });
+  state.wires.forEach(wire => {
+    const p1 = holePositions.get(wire.start);
+    const p2 = holePositions.get(wire.end);
+    if(!p1 || !p2) return;
+
+    const color = WIRE_COLORS[wire.color] || 0x888888;
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
+
+    // Endpunkte: Board-Loch → Stecker steckt im Loch; Batteriepol → Kabel liegt direkt auf dem Pol
+    const ends = [wire.start, wire.end].map((id, i) => {
+      const p = i === 0 ? p1 : p2;
+      const isPole = id === 'bat-pos' || id === 'bat-neg';
+      return { p, isPole, top: new THREE.Vector3(p.x, p.y + (isPole ? 0.0 : 0.08), p.z) };
+    });
+
+    // Stecker (Metallstift im Loch + Kunststoffhülse in Kabelfarbe)
+    ends.forEach(e => {
+      if(e.isPole) {
+        const clip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), mat);
+        clip.position.set(e.p.x, e.p.y, e.p.z);
+        addWorld(clip);
+        return;
+      }
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.14, 8), pinMat);
+      pin.position.set(e.p.x, e.p.y - 0.01, e.p.z);          // von -0.08 bis +0.06
+      addWorld(pin);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.09, 12), mat);
+      sleeve.position.set(e.p.x, e.p.y + 0.045 + 0.02, e.p.z);
+      sleeve.castShadow = true;
+      addWorld(sleeve);
+    });
+
+    // Kabelbogen
+    const a = ends[0].top, c = ends[1].top;
+    const dist = Math.hypot(c.x - a.x, c.z - a.z);
+    const peak = Math.max(a.y, c.y) + Math.min(0.5, dist * 0.18 + 0.12);
+    const up = 0.10;
+    const curve = new THREE.CatmullRomCurve3([
+      a.clone(),
+      new THREE.Vector3(a.x, a.y + up, a.z),
+      new THREE.Vector3((a.x + c.x) / 2, peak, (a.z + c.z) / 2),
+      new THREE.Vector3(c.x, c.y + up, c.z),
+      c.clone(),
+    ]);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.018, 8, false), mat);
+    tube.castShadow = true;
+    addWorld(tube);
+  });
+}
+
+function rebuildScene() {
+  clearSceneComponents();
+  const cr = analyzeCircuit();
+  const ledGlows = cr.complete && cr.current >= 0.005 && cr.current <= 0.03;
+  buildWires3D();
+  buildResistor3D();
+  buildLED3D(ledGlows);
+  updateHoleMaterials();
+  updateUI(cr);
+}
+
+// ─── Rückgängig ──────────────────────────────────────────────────────────────
+const history = [];
+function pushHistory() {
+  history.push(JSON.stringify({ wires: state.wires, resistor: state.resistor, led: state.led, nextId: state.nextId }));
+  if(history.length > 50) history.shift();
+  updateUndoBtn();
+}
+function undo() {
+  if(!history.length) return;
+  const h = JSON.parse(history.pop());
+  state.wires = h.wires; state.resistor = h.resistor; state.led = h.led; state.nextId = h.nextId;
+  state.wireStart = null; state.move = null;
+  rebuildScene();
+  setInstruction('Rückgängig gemacht');
+  updateUndoBtn();
+}
+function updateUndoBtn() {
+  const b = document.getElementById('btn-undo');
+  if(b) b.disabled = history.length === 0;
+}
+window.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+
+// ─── Hole materials update ───────────────────────────────────────────────────
+const defaultHoleMat   = new THREE.MeshBasicMaterial({ color: 0x0b0b0b });
+const occupiedHoleMat  = new THREE.MeshBasicMaterial({ color: 0xb8860b });
+const selectedHoleMat  = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+
+function getOccupiedHoles() {
+  const occupied = new Set();
+  state.wires.forEach(w => { occupied.add(w.start); occupied.add(w.end); });
+  if(state.resistor) {
+    occupied.add(`${state.resistor.row}${state.resistor.col}`);
+    occupied.add(`${state.resistor.row}${state.resistor.endCol}`);
+  }
+  if(state.led) {
+    occupied.add(`${state.led.row}${state.led.col}`);
+    occupied.add(`${state.led.row}${state.led.col+1}`);
+  }
+  return occupied;
+}
+
+function updateHoleMaterials() {
+  const occupied = getOccupiedHoles();
+  holeObjects.forEach((mesh, id) => {
+    if(id === state.wireStart || (state.move && id === state.move.hole)) mesh.material = selectedHoleMat.clone();
+    else if(occupied.has(id))  mesh.material = occupiedHoleMat.clone();
+    else                       mesh.material = defaultHoleMat.clone();
+  });
+}
+
+// ─── Circuit analysis (Netze + Bauteil-Prüfung, DAU-sicher) ──────────────────
+function analyzeCircuit() {
+  // Union-Find über alle elektrisch verbundenen Löcher
+  const parent = new Map();
+  const find = x => { if(!parent.has(x)) parent.set(x, x); while(parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if(ra !== rb) parent.set(ra, rb); };
+
+  ['rail-top-pos','rail-top-neg','rail-bottom-pos','rail-bottom-neg'].forEach(rail => {
+    for(let i=1;i<COLS;i++) union(`${rail}-0`, `${rail}-${i}`);
+  });
+  for(let col=1; col<=COLS; col++) {
+    for(let i=1;i<TOP_ROWS.length;i++)    union(`${TOP_ROWS[0]}${col}`,    `${TOP_ROWS[i]}${col}`);
+    for(let i=1;i<BOTTOM_ROWS.length;i++) union(`${BOTTOM_ROWS[0]}${col}`, `${BOTTOM_ROWS[i]}${col}`);
+  }
+  state.wires.forEach(w => union(w.start, w.end));
+
+  const P = find('bat-pos'), N = find('bat-neg');
+
+  // 1) Kurzschluss: + und − direkt verbunden (auch ohne Bauteile)
+  if(P === N) {
+    return { complete:false, current:0, missing:[],
+      problem:{ cls:'err', title:'Kurzschluss!', sub:'+ und − sind direkt verbunden — Kabel entfernen (Rechtsklick)' } };
+  }
+
+  const missing = [];
+  if(!state.resistor) missing.push('Widerstand');
+  if(!state.led) missing.push('LED');
+  if(!state.wires.some(w => w.start==='bat-pos' || w.end==='bat-pos')) missing.push('+ Kabel');
+  if(!state.wires.some(w => w.start==='bat-neg' || w.end==='bat-neg')) missing.push('− Kabel');
+  if(!state.resistor || !state.led) return { complete:false, current:0, missing };
+
+  const r = state.resistor, l = state.led;
+  const Ra = find(`${r.row}${r.col}`),    Rb = find(`${r.row}${r.endCol}`);
+  const La = find(`${l.row}${l.col}`),    Lk = find(`${l.row}${l.col+1}`);   // Anode (+) links, Kathode (−) rechts
+
+  // 2) LED direkt an der Batterie, Widerstand nicht im Strompfad
+  if(P === La && Lk === N) {
+    return { complete:false, current:0, missing:[],
+      problem:{ cls:'err', title:'LED ohne Widerstand!', sub:'Der Widerstand liegt nicht im Stromkreis — die LED würde sofort durchbrennen' } };
+  }
+  // 3) Widerstand allein / LED schliesst nichts
+  if(P === Ra && Rb === N || P === Rb && Ra === N) {
+    return { complete:false, current:0, missing:[],
+      problem:{ cls:'err', title:'LED fehlt im Stromkreis', sub:'Der Strom fliesst nur durch den Widerstand — die LED muss mit in die Reihe' } };
+  }
+
+  // 4) Richtige Reihenschaltung  + → R → LED(+→−) → −   (oder LED zuerst, dann R)
+  const rLedFirst = Ra !== Rb && (
+    (P === Ra && Rb === La && Lk === N) || (P === Rb && Ra === La && Lk === N) ||
+    (P === La && Lk === Ra && Rb === N) || (P === La && Lk === Rb && Ra === N));
+  if(rLedFirst) return { complete:true, current:(9 - l.voltage) / r.value };
+
+  // 5) LED verkehrt herum (Kathode zum Plus)
+  const reversed = Ra !== Rb && (
+    (P === Ra && Rb === Lk && La === N) || (P === Rb && Ra === Lk && La === N) ||
+    (P === Lk && La === Ra && Rb === N) || (P === Lk && La === Rb && Ra === N));
+  if(reversed) {
+    return { complete:false, current:0, missing:[],
+      problem:{ cls:'warn', title:'LED falsch herum', sub:'Das lange Bein (+, links) muss zur Plus-Seite führen — Kabel oder Bauteile umstecken' } };
+  }
+
+  // 6) Noch unterbrochen → konkrete Hinweise
+  const hasP = [Ra,Rb,La,Lk].includes(P), hasN = [Ra,Rb,La,Lk].includes(N);
+  const hints = [];
+  if(!hasP) hints.push('+ Batterie → Widerstand oder LED');
+  if(!hasN) hints.push('− Batterie → Widerstand oder LED');
+  if(![Ra,Rb].some(x => x === La || x === Lk)) hints.push('Widerstand mit LED verbinden');
+  if(Ra === Rb) hints.push('Widerstand sitzt mit beiden Beinen im gleichen Streifen (überbrückt)');
+  if(La === Lk) hints.push('LED sitzt mit beiden Beinen im gleichen Streifen (überbrückt)');
+  if(!hints.length) hints.push('Reihenfolge prüfen: + → Widerstand → LED → −');
+  return { complete:false, current:0, missing:[], hints };
+}
+
+// ─── UI update ────────────────────────────────────────────────────────────────
+function updateUI(result) {
+  const card = document.getElementById('status-card');
+  const ohmPanel = document.getElementById('ohm-panel');
+  if(result.problem) {
+    card.className = `status-card ${result.problem.cls}`;
+    document.getElementById('st-title').textContent = result.problem.title;
+    document.getElementById('st-sub').textContent = result.problem.sub;
+    ohmPanel.classList.remove('visible');
+    return;
+  }
+  if(!result.complete) {
+    card.className = 'status-card';
+    document.getElementById('st-title').textContent = 'Offen';
+    let sub = '';
+    if(result.missing?.length) sub = 'Fehlend: '+result.missing.join(', ');
+    else if(result.hints?.length) sub = 'Unterbrochen: '+result.hints.join(' · ');
+    else sub = 'Verbinde: + → R → LED → −';
+    document.getElementById('st-sub').textContent = sub;
+    ohmPanel.classList.remove('visible');
+    return;
+  }
+  ohmPanel.classList.add('visible');
+  const uBat=9, uLed=state.led.voltage, uR=uBat-uLed, r=state.resistor.value;
+  const mA = result.current * 1000;
+  document.getElementById('ohm-line').textContent = `U_R = 9 V − ${uLed} V = ${uR.toFixed(1)} V\nI = ${uR.toFixed(1)} V ÷ ${r} Ω = ${(result.current*1000).toFixed(1)} mA`;
+  document.getElementById('o-uf').textContent = uLed + ' V';
+  document.getElementById('o-ur').textContent = uR.toFixed(1) + ' V';
+  document.getElementById('o-r').textContent  = r + ' Ω';
+  document.getElementById('o-i').textContent  = mA.toFixed(1) + ' mA';
+  let cls, title, sub;
+  if(result.current < 0.005)       { cls='warn'; title='Leuchtet nicht';  sub='< 5 mA — kleineren Widerstand'; }
+  else if(result.current < 0.010)  { cls='warn'; title='Sehr schwach';    sub='5–10 mA — ideal: 15–20 mA'; }
+  else if(result.current <= 0.020) { cls='ok';   title='Perfekt';       sub='10–20 mA — idealer Bereich'; }
+  else if(result.current <= 0.025) { cls='ok';   title='Hell';            sub=mA.toFixed(1)+' mA — obere Grenze OK'; }
+  else if(result.current <= 0.030) { cls='warn'; title='Zu hell';       sub='25–30 mA — größeren Widerstand'; }
+  else                              { cls='err';  title='LED kaputt!';   sub=mA.toFixed(0)+' mA — viel zu viel Strom'; }
+  card.className = `status-card ${cls}`;
+  document.getElementById('st-title').textContent = title;
+  document.getElementById('st-sub').textContent = sub;
+  const rc = document.getElementById('result-card');
+  rc.className = `status-card ${cls}`;
+  document.getElementById('o-note').textContent = sub;
+}
+
+// ─── Interaction ──────────────────────────────────────────────────────────────
+function getPickedHole(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const allMeshes = [];
+  holeObjects.forEach(m => allMeshes.push(m));
+  Object.values(batteryPoleObjects).forEach(m => allMeshes.push(m));
+  const hits = raycaster.intersectObjects(allMeshes, false);
+  if(hits.length > 0) return hits[0].object.userData;
+  return null;
+}
+
+function handleCanvasClick(e) {
+  handleCanvasClickAt(e.clientX, e.clientY);
+}
+
+function cancelSelection(msg) {
+  const had = state.wireStart || state.move || ['resistor','led','delete','move'].includes(state.mode);
+  state.wireStart = null;
+  state.move = null;
+  state.mode = 'none';
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  updateModeButtons();
+  rebuildScene();
+  setInstruction(had ? (msg || 'Auswahl aufgehoben — Kabel oder Bauteil wählen') : 'Bauteil oder Kabelfarbe wählen, dann Loch klicken');
+}
+window.addEventListener('keydown', e => { if(e.key === 'Escape') cancelSelection(); });
+
+function handleCanvasClickAt(cx, cy) {
+  const hit = getPickedHole(cx, cy);
+  if(!hit) { cancelSelection(); return; }   // ins Leere tippen = abwählen
+
+  // Battery pole
+  if(hit.pole) {
+    const poleId = hit.pole === 'positive' ? 'bat-pos' : 'bat-neg';
+    handleHoleAction(poleId);
+    return;
+  }
+  // Grid / rail hole
+  if(hit.holeId) {
+    handleHoleAction(hit.holeId);
+  }
+}
+
+function handleHoleAction(holeId) {
+  if(state.mode === 'none') { setInstruction('Erst ein Kabel oder Bauteil wählen, dann Loch antippen'); return; }
+  if(state.mode === 'delete') { removeAtHole(holeId); return; }
+  if(state.mode === 'move')   { moveAtHole(holeId); return; }
+  if(state.mode === 'wire') {
+    if(!state.wireStart) {
+      state.wireStart = holeId;
+      rebuildScene();
+      setInstruction('Endpunkt klicken — oder ein weiteres Loch wählen');
+    } else {
+      if(state.wireStart !== holeId) {
+        pushHistory();
+        state.wires.push({ id: state.nextId++, color: state.wireColor, start: state.wireStart, end: holeId });
+      }
+      state.wireStart = null;
+      rebuildScene();
+      setInstruction('Kabel verlegt — nächsten Startpunkt klicken');
+    }
+    return;
+  }
+
+  // Placing resistor or LED on grid holes only
+  const data = holeData.get(holeId);
+  if(!data || data.type !== 'grid') {
+    setInstruction('Bauteile nur in Haupt-Gitter-Löcher (a–j) platzieren!');
+    return;
+  }
+
+  if(state.mode === 'resistor') {
+    const col0 = Math.min(data.col, COLS - 4);          // immer volle Spannweite (5 Löcher)
+    const endCol = col0 + 4;
+    if(state.led && state.led.row === data.row && [state.led.col, state.led.col+1].some(c => c === col0 || c === endCol)) {
+      setInstruction('Dort steckt schon die LED — anderes Loch wählen'); return;
+    }
+    pushHistory();
+    state.resistor = { row: data.row, col: col0, endCol, value: state.resistorValue };
+    state.mode = 'wire';
+    updateModeButtons();
+    rebuildScene();
+    setInstruction(`Widerstand ${state.resistorValue}Ω platziert`);
+  }
+  if(state.mode === 'led') {
+    const lcol = Math.min(data.col, COLS - 1);
+    if(state.resistor && state.resistor.row === data.row && [state.resistor.col, state.resistor.endCol].some(c => c === lcol || c === lcol+1)) {
+      setInstruction('Dort steckt schon der Widerstand — anderes Loch wählen'); return;
+    }
+    pushHistory();
+    state.led = { row: data.row, col: lcol, color: state.ledColor, voltage: state.ledVoltage, name: state.ledName };
+    state.mode = 'wire';
+    updateModeButtons();
+    rebuildScene();
+    setInstruction(`LED ${state.ledName} platziert`);
+  }
+}
+
+function handleRightClick(e) {
+  const hit = getPickedHole(e.clientX, e.clientY);
+  if(!hit) { cancelSelection(); return; }
+  // Cancel pending wire
+  if(state.wireStart) { state.wireStart = null; rebuildScene(); setInstruction('Abgebrochen'); return; }
+  removeAtHole(hit.holeId || (hit.pole === 'positive' ? 'bat-pos' : 'bat-neg'));
+}
+
+function removeAtHole(id) {
+  // Remove wire
+  const wIdx = state.wires.findIndex(w => w.start === id || w.end === id);
+  if(wIdx >= 0) { pushHistory(); state.wires.splice(wIdx, 1); rebuildScene(); setInstruction('Kabel entfernt'); return; }
+  // Remove component
+  if(state.resistor && (id===`${state.resistor.row}${state.resistor.col}` || id===`${state.resistor.row}${state.resistor.endCol}`)) {
+    pushHistory(); state.resistor = null; rebuildScene(); setInstruction('Widerstand entfernt'); return;
+  }
+  if(state.led && (id===`${state.led.row}${state.led.col}` || id===`${state.led.row}${state.led.col+1}`)) {
+    pushHistory(); state.led = null; rebuildScene(); setInstruction('LED entfernt'); return;
+  }
+  setInstruction('Hier gibt es nichts zu löschen');
+}
+
+
+// ─── Verschieben (2 Antippen: aufnehmen → Ziel) ───────────────────────────────
+function moveAtHole(id) {
+  const r = state.resistor, l = state.led;
+  if(!state.move) {
+    let m = null;
+    if(r && (id === `${r.row}${r.col}` || id === `${r.row}${r.endCol}`)) m = { type: 'resistor', hole: id };
+    else if(l && (id === `${l.row}${l.col}` || id === `${l.row}${l.col+1}`)) m = { type: 'led', hole: id };
+    else {
+      const w = state.wires.find(w => w.start === id || w.end === id);
+      if(w) m = { type: 'wire', hole: id, wireId: w.id, which: w.start === id ? 'start' : 'end' };
+    }
+    if(!m) { setInstruction('Dort steckt nichts — Loch antippen, wo ein Bauteil oder Kabel steckt'); return; }
+    state.move = m;
+    setInstruction(m.type === 'wire' ? 'Kabelende aufgenommen — neues Loch antippen' : (m.type === 'resistor' ? 'Widerstand aufgenommen' : 'LED aufgenommen') + ' — Ziel-Loch antippen');
+    updateHoleMaterials();
+    return;
+  }
+  const m = state.move;
+  if(m.type === 'wire') {
+    const w = state.wires.find(w => w.id === m.wireId);
+    if(!w) { state.move = null; return; }
+    const other = m.which === 'start' ? w.end : w.start;
+    if(id === other) { setInstruction('Beide Kabelenden im gleichen Loch — anderes Loch wählen'); return; }
+    pushHistory();
+    w[m.which] = id;
+  } else {
+    const data = holeData.get(id);
+    if(!data || data.type !== 'grid') { setInstruction('Bauteile nur in Haupt-Gitter-Löcher (a–j) stecken'); return; }
+    if(m.type === 'resistor') {
+      const col0 = Math.min(data.col, COLS - 4), endCol = col0 + 4;
+      if(l && l.row === data.row && [l.col, l.col+1].some(c => c === col0 || c === endCol)) { setInstruction('Dort steckt schon die LED — anderes Loch wählen'); return; }
+      pushHistory();
+      state.resistor = { ...r, row: data.row, col: col0, endCol };
+    } else {
+      const lcol = Math.min(data.col, COLS - 1);
+      if(r && r.row === data.row && [r.col, r.endCol].some(c => c === lcol || c === lcol+1)) { setInstruction('Dort steckt schon der Widerstand — anderes Loch wählen'); return; }
+      pushHistory();
+      state.led = { ...l, row: data.row, col: lcol };
+    }
+  }
+  state.move = null;
+  rebuildScene();
+  setInstruction('Verschoben — weiteres antippen oder abwählen');
+}
+
+
+// ─── Widerstands-Rechner ─────────────────────────────────────────────────────
+const CALC_R = [100, 220, 330, 470, 1000, 2200];
+const calc = { led: 0, I: 15, mode: 'A', tried: null, solved: false };
+function calcLeds() {
+  const list = [];
+  document.querySelectorAll('.comp-item').forEach(el => {
+    const m = (el.getAttribute('onclick') || '').match(/setMode\('led','([^|]+)\|([^|]+)\|([^']+)'\)/);
+    if(m) list.push({ key: m[1], name: m[2], uf: parseFloat(m[3]) });
+  });
+  return list;
+}
+const fmtR = r => r >= 1000 ? (r / 1000).toString().replace('.', ',') + ' kΩ' : Math.round(r) + ' Ω';
+const fmtN = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+function nearestR(R) {
+  let best = CALC_R[0], bd = Infinity;
+  CALC_R.forEach(r => { const d = Math.abs(Math.log(r / R)); if(d < bd) { bd = d; best = r; } });
+  return best;
+}
+function openCalc() {
+  const leds = calcLeds();
+  const src = state.led ? state.led.color : (state.ledColor || 'red');
+  calc.led = Math.max(0, leds.findIndex(l => l.key === src));
+  calc.tried = null; calc.solved = false;
+  document.getElementById('calc').hidden = false;
+  calcRender();
+}
+function closeCalc() { document.getElementById('calc').hidden = true; }
+function calcSetMode(m) { calc.mode = m; calc.tried = null; calc.solved = false; calcRender(); }
+function calcSetI(v) { calc.I = parseInt(v); calc.tried = null; calc.solved = false; calcRender(false); }
+function calcPickLed(i) { calc.led = i; calc.tried = null; calc.solved = false; calcRender(); }
+function calcCheck() {
+  const v = parseFloat(String(document.getElementById('calc-in').value).replace(',', '.'));
+  if(!(v > 0)) { calc.tried = { cls: 'warn', msg: 'Bitte eine Zahl in Ω eingeben.' }; calcRender(false); return; }
+  const uf = calcLeds()[calc.led].uf, I = (9 - uf) / v * 1000;   // mA
+  const want = calc.I, ratio = I / want;
+  if(ratio > 1.15)      calc.tried = { cls: 'err',  msg: `Mit ${fmtR(v)} fliessen ${fmtN(I)} mA — das ist mehr als gewünscht. Widerstand grösser wählen.` };
+  else if(ratio < 0.85) calc.tried = { cls: 'warn', msg: `Mit ${fmtR(v)} fliessen nur ${fmtN(I)} mA — weniger als gewünscht. Widerstand kleiner wählen.` };
+  else { calc.tried = { cls: 'ok', msg: `Passt — mit ${fmtR(v)} fliessen ${fmtN(I)} mA.` }; calc.solved = true; }
+  calc.userR = v;
+  calcRender(false);
+}
+function calcUse(r) {
+  closeCalc();
+  state.mode = 'none';
+  setMode('resistor', String(r));
+}
+function calcRender(full = true) {
+  const leds = calcLeds(), L = leds[calc.led];
+  document.getElementById('calc').classList.toggle('modeB', calc.mode === 'B');
+  document.getElementById('cm-A').classList.toggle('on', calc.mode === 'A');
+  document.getElementById('cm-B').classList.toggle('on', calc.mode === 'B');
+  document.getElementById('calc-i-val').textContent = calc.I + ' mA';
+  document.getElementById('calc-i').value = calc.I;
+  const cols = { red:'#ef4444', orange:'#f97316', yellow:'#f59e0b', green:'#22c55e', blue:'#3b82f6', white:'#e5e9f5' };
+  document.getElementById('calc-leds').innerHTML = leds.map((l, i) =>
+    `<button class="${i === calc.led ? 'on' : ''}" onclick="calcPickLed(${i})"><i style="background:${cols[l.key]}"></i>${l.name}</button>`).join('');
+  const R = (9 - L.uf) / (calc.I / 1000), Rn = nearestR(R), In = (9 - L.uf) / Rn * 1000;
+  const body = document.getElementById('calc-body');
+  const solution = `
+    <div class="calc-formula">R = (U<sub>Bat</sub> − U<sub>LED</sub>) ÷ I<br>
+    R = (9 V − ${L.uf} V) ÷ ${calc.I / 1000} A</div>
+    <div class="calc-result">R = ${fmtR(R)}</div>
+    <div>Nächster Widerstand im Kasten: <b>${fmtR(Rn)}</b> (${fmtN(In)} mA)</div>
+    <button class="calc-go" onclick="calcUse(${Rn})">${fmtR(Rn)} wählen</button>`;
+  if(calc.mode === 'A') { body.innerHTML = solution; return; }
+  // Selbst rechnen
+  const prev = document.getElementById('calc-in') ? document.getElementById('calc-in').value : '';
+  const fb = calc.tried ? `<div class="calc-fb ${calc.tried.cls}">${calc.tried.msg}</div>` : '';
+  let extra = '';
+  if(calc.solved) extra = `<div style="margin-top:6px">Nächster Widerstand im Kasten: <b>${fmtR(Rn)}</b></div><button class="calc-go" onclick="calcUse(${Rn})">${fmtR(Rn)} wählen</button>`;
+  else extra = `<button class="calc-go alt" onclick="calcSetMode('A')">Lösung anzeigen</button>`;
+  body.innerHTML = `
+    <div class="calc-formula">R = (U<sub>Bat</sub> − U<sub>LED</sub>) ÷ I &nbsp; mit U<sub>Bat</sub> = 9 V, U<sub>LED</sub> = ${L.uf} V</div>
+    <div>Rechne R für <b>${calc.I} mA</b> aus und gib es ein:</div>
+    <div class="calc-row"><input id="calc-in" type="number" inputmode="decimal" placeholder="R in Ω" value="${full ? '' : prev}" onkeydown="if(event.key==='Enter')calcCheck()"><button onclick="calcCheck()">Prüfen</button></div>
+    ${fb}${extra}`;
+}
+window.addEventListener('keydown', e => { if(e.key === 'Escape' && !document.getElementById('calc').hidden) closeCalc(); });
+
+// ─── Mode / UI controls ───────────────────────────────────────────────────────
+function setMode(type, value) {
+  // Nochmal auf das gewählte Werkzeug tippen = abwählen
+  if((type === 'delete' && state.mode === 'delete') || (type === 'move' && state.mode === 'move') ||
+     (type === 'wire' && state.mode === 'wire' && state.wireColor === value) ||
+     (type === 'resistor' && state.mode === 'resistor' && String(state.resistorValue) === String(value)) ||
+     (type === 'led' && state.mode === 'led' && value === state.ledKey)) {
+    cancelSelection(); return;
+  }
+  state.wireStart = null;
+  state.move = null;
+  if(type === 'move') {
+    state.mode = 'move';
+    setInstruction('Verschieben: Kabelende oder Bauteil antippen (Loch, wo es steckt)');
+  } else if(type === 'delete') {
+    state.mode = 'delete';
+    setInstruction('Löschen: Kabel oder Bauteil antippen (Loch, wo es steckt)');
+  } else if(type === 'wire') {
+    state.mode = 'wire';
+    state.wireColor = value;
+    setInstruction('Startpunkt klicken (Loch oder Batteriepol)');
+  } else if(type === 'resistor') {
+    state.mode = 'resistor';
+    state.resistorValue = parseInt(value);
+    setInstruction(`${value}Ω gewählt — Startloch klicken (Reihe a–j)`);
+  } else if(type === 'led') {
+    const [color, name, voltage] = value.split('|');
+    state.mode = 'led';
+    state.ledKey = value;
+    state.ledColor = color;
+    state.ledName = name;
+    state.ledVoltage = parseFloat(voltage);
+    setInstruction(`LED ${name} gewählt — Loch klicken (+ Bein links)`);
+  }
+  updateModeButtons();
+  rebuildScene();
+}
+
+function updateModeButtons() {
+  document.querySelectorAll('.wire-btn').forEach(b => {
+    const c = b.dataset.color;
+    b.classList.toggle('active', (state.mode==='wire' && c===state.wireColor) || (state.mode==='delete' && c==='delete') || (state.mode==='move' && c==='move'));
+  });
+  let want = null;
+  if(state.mode==='resistor') want = `setMode('resistor','${state.resistorValue}')`;
+  if(state.mode==='led') want = `setMode('led','${state.ledKey}')`;
+  document.querySelectorAll('.comp-item').forEach(b => b.classList.toggle('active', want !== null && b.getAttribute('onclick') === want));
+}
+
+function toggleSec(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('collapsed');
+  const arrow = document.getElementById('arrow-'+id);
+  if(arrow) arrow.textContent = el.classList.contains('collapsed') ? '▸' : '▾';
+}
+
+function setInstruction(text) {
+  document.getElementById('instruction').textContent = text;
+}
+
+function resetAll() {
+  if(state.wires.length || state.resistor || state.led) pushHistory();
+  state.wires = [];
+  state.resistor = null;
+  state.led = null;
+  state.wireStart = null; state.move = null;
+  state.mode = 'wire';
+  state.wireColor = 'red';
+  updateModeButtons();
+  document.querySelectorAll('.wire-btn').forEach(b => b.classList.toggle('active', b.dataset.color==='red'));
+  rebuildScene();
+  setInstruction('Bauteil oder Kabelfarbe wählen, dann Loch klicken');
+}
+
+// ─── Resize ───────────────────────────────────────────────────────────────────
+let lastFitKey = '';
+function fitCamera(force) {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if(!w || !h) return;
+  const aspect = w / h;
+  const portrait = aspect < 0.9;
+  const key = (portrait ? 'p' : 'l') + Math.round(w / 40) + 'x' + Math.round(h / 40);
+  if(!force && key === lastFitKey) return;
+  lastFitKey = key;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  orbit.target.set(0.85, 0, 0);
+  if(portrait) {
+    // Board quer zur Bildschirmachse drehen: lange Seite läuft senkrecht → viel grösser
+    orbit.theta = -Math.PI / 2;
+    orbit.phi = 0.55;
+    orbit.radius = Math.max(8, Math.min(40, Math.max(3.0 / (t * aspect), 7.2 * 0.95 / t)));
+  } else {
+    orbit.theta = 0.3;
+    orbit.phi = 1.0;
+    orbit.radius = Math.min(40, Math.max(9, 7.6 / (t * aspect)));
+  }
+  updateCamera();
+}
+function resize() {
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  fitCamera(false);
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(() => { lastFitKey=''; resize(); }, 200));
+
+// ─── Animate ─────────────────────────────────────────────────────────────────
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+buildBreadboard();
+resize();
+rebuildScene();
+animate();
+</script>
+</body>
+</html>
