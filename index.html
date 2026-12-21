@@ -8,11 +8,11 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#f5f4f0;--surface:#fff;--border:#e0ddd6;--text:#1a1916;--muted:#7a7872}
-body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 a{color:inherit;text-decoration:none}
 input[type=search]{font:inherit;border:1.5px solid var(--border);background:var(--surface);border-radius:10px;padding:.6em .9em;width:100%;outline:none}
 input[type=search]:focus{border-color:#2d5a8e}
-header{max-width:1500px;margin:0 auto;padding:1.2rem clamp(1rem,3vw,2.5rem) 0}
+header{width:100%;max-width:1500px;margin:0 auto;padding:1.2rem clamp(1rem,3vw,2.5rem) 0}
 .row1{display:flex;align-items:center;gap:1rem;margin-bottom:.8rem;flex-wrap:wrap}
 .row1 h1{font-size:1.1rem;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-right:auto}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
@@ -22,7 +22,7 @@ header{max-width:1500px;margin:0 auto;padding:1.2rem clamp(1rem,3vw,2.5rem) 0}
 .tab small{display:block;font-size:.8rem;font-weight:500}
 .tab.on{background:var(--c);color:#fff}
 .tab.on .k{background:rgba(255,255,255,.22)}
-main{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 3rem}
+main{width:100%;max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 3rem}
 .panel{background:var(--surface);border-radius:0 0 16px 16px;border-top:5px solid var(--c);padding:.4rem 1.4rem 1.6rem}
 .thema{font-size:.9rem;font-weight:700;color:var(--c);margin:1.2rem 0 .55rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.7rem}
@@ -32,7 +32,7 @@ main{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 3rem}
 .card span{font-size:.86rem;color:var(--muted);line-height:1.35}
 .card i{font-style:normal;font-size:.7rem;font-weight:700;color:var(--c)}
 .empty{color:var(--muted);padding:1.5rem 0}
-footer{max-width:1500px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem) 2rem;text-align:center;font-size:.8rem;color:var(--muted)}
+footer{position:sticky;bottom:0;z-index:4;margin-top:auto;padding:.55rem 1rem calc(.55rem + env(safe-area-inset-bottom));text-align:center;font-size:.8rem;color:var(--muted);background:var(--bg);border-top:1px solid var(--border)}
 .tab,.tab .tx{min-width:0}
 .tab .kurz{display:none}
 @media (max-width:700px){
