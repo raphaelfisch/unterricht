@@ -11,77 +11,110 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#e9eef3,#0f1720);--card:light-dark(#ffffff,#18232f);--ink:light-dark(#16212c,#e8eef4);
   --muted:light-dark(#566573,#9fb0c0);--line:light-dark(#dfe5eb,#2a3847);--soft:light-dark(#eef2f6,#223142);
-  --land:#4CAF50;--ocean:#2196F3;--atm:#90CAF9;--fossil:#FF9800}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  --land:#4CAF50;--ocean:#2196F3;--atm:#90CAF9;--fossil:#FF9800;
+  --pad:clamp(8px,2vmin,24px)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip;padding:clamp(12px,2.5vw,32px)}
-.wrap{max-width:1120px;margin:0 auto}
-h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weight:700;margin:0 0 clamp(14px,2vw,24px)}
-.card{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(10,20,35,.06),0 10px 30px rgba(10,20,35,.07)}
+html,body{height:100%}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);
+  font:16px/1.4 "Atkinson Hyperlegible",system-ui,"Segoe UI",Arial,sans-serif;
+  padding:var(--pad);display:flex;flex-direction:column;gap:var(--pad)}
+h1{flex:none;text-align:center;font-size:clamp(18px,min(4.6vw,5vh),42px);line-height:1.1;font-weight:700;margin:0}
+.card{background:var(--card);border-radius:clamp(12px,2vmin,22px);box-shadow:0 1px 2px rgba(10,20,35,.06),0 10px 30px rgba(10,20,35,.07)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Grundaufbau: Modell oben (nimmt den Rest), Bedienung unten */
+.app{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--pad);max-width:1240px;width:100%;margin:0 auto}
+.stage{min-height:0;padding:clamp(4px,1.2vmin,14px);display:flex}
+#scene{display:block;width:100%;height:100%;user-select:none}
+.rname{font-weight:700}
+.rval{font-weight:700;font-variant-numeric:tabular-nums}
+.light-text{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.16);stroke-width:3px}
+.dark-text{fill:#0b3a66}
+.ptxt{font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.22);stroke-width:2.5px}
+.ptxt.dark{fill:#0b3a66;stroke:none}
+.flowdash{stroke:#fff;stroke-opacity:.75;stroke-width:2.5;stroke-dasharray:2 14;stroke-linecap:round;opacity:0;transition:opacity .3s}
+.running .flowdash{opacity:1;animation:flow .8s linear infinite}
+.running .flowdash.fossil{opacity:0}
+.running.fossil-on .flowdash.fossil{opacity:1}
+@keyframes flow{to{stroke-dashoffset:-16}}
+
+/* Bedienung */
+.panel{padding:clamp(10px,1.6vmin,16px) clamp(12px,2vw,22px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}
+.buttons{display:flex;gap:10px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:0 18px;min-height:46px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background .2s,transform .08s}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.speed input:focus-visible{outline:3px solid #7fb6ff;outline-offset:2px}
+.btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+.primary{background:var(--land);color:#fff}
+.primary:hover{background:#43a047}
+.primary.on{background:#546e7a}
+.primary.on:hover{background:#455a64}
+.ghost{background:var(--soft);color:var(--ink)}
+.ghost:hover{background:var(--line)}
+.year{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;user-select:none;min-height:44px;position:relative;white-space:nowrap}
+.switch input{position:absolute;opacity:0;width:46px;height:28px;margin:0;cursor:pointer}
+.track{width:48px;height:28px;border-radius:999px;background:#c3ced9;position:relative;transition:background .2s;flex:none}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked+.track{background:var(--fossil)}
+.switch input:checked+.track::after{transform:translateX(20px)}
+.switch input:focus-visible+.track{outline:3px solid #7fb6ff;outline-offset:2px}
+.speed{display:flex;align-items:center;gap:12px;margin-left:auto;font-weight:700;white-space:nowrap}
+.speed input{width:clamp(140px,20vw,260px);height:28px;accent-color:var(--ocean);cursor:pointer}
+.legend{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px;border-top:1px solid var(--line);padding-top:10px;font-size:15px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:50%;flex:none}
+
+/* Wenig Höhe: Legende weglassen (die Kugeln zeigen die Mengen ja selbst) */
+@media (max-height:720px){.legend{display:none}}
+
+/* Schmal (Handy hochkant): kompakte Bedienung in drei Zeilen */
+@media (max-width:640px){
+  .panel{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+  .buttons{grid-column:1/-1}
+  .buttons .primary{flex:1}
+  .year{font-size:20px}
+  .switch{justify-self:end;font-size:15px}
+  .speed{grid-column:1/-1;margin:0;font-size:15px}
+  .speed input{flex:1;width:auto}
+  .legend{display:none}
+}
+@media (max-width:640px),(max-height:500px){
+  .reset-text{display:none}
+  #resetBtn{padding:0 14px}
+}
+
+/* Flach (Handy quer): Bedienung als Spalte rechts neben dem Modell */
+@media (orientation:landscape) and (max-height:500px){
+  .app{grid-template-columns:minmax(0,1fr) clamp(190px,26vw,240px);grid-template-rows:minmax(0,1fr)}
+  .panel{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:12px}
+  .buttons .primary{flex:1}
+  .year{font-size:20px;text-align:center}
+  .switch{font-size:14px;white-space:normal;line-height:1.15}
+  .speed{flex-direction:column;align-items:stretch;gap:2px;margin:0;font-size:13px;white-space:normal}
+  .speed input{width:100%}
+  .legend{display:none}
+  .btn{min-height:44px;font-size:15px;padding:0 12px}
+  #playLabel{display:none}
+}
+@media (orientation:landscape) and (max-height:380px){ h1{display:none} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Die Kohlenstoff-Flüsse als Modell</h1>
-
-  <style>
-  .stage{padding:clamp(6px,1.2vw,14px)}
-  #scene{display:block;width:100%;height:auto;user-select:none}
-  .rname{font-weight:700}
-  .rval{font-weight:700;font-variant-numeric:tabular-nums}
-  .light-text{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.16);stroke-width:3px}
-  .dark-text{fill:#0b3a66}
-  .ptxt{font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.22);stroke-width:2.5px}
-  .ptxt.dark{fill:#0b3a66;stroke:none}
-  .flowdash{stroke:#fff;stroke-opacity:.75;stroke-width:2.5;stroke-dasharray:2 14;stroke-linecap:round;opacity:0;transition:opacity .3s}
-  .running .flowdash{opacity:1;animation:flow .8s linear infinite}
-  .running .flowdash.fossil{opacity:0}
-  .running.fossil-on .flowdash.fossil{opacity:1}
-  @keyframes flow{to{stroke-dashoffset:-16}}
-  </style>
+<h1>Die Kohlenstoff-Flüsse als Modell</h1>
+<div class="app">
   <div class="card stage" id="stage">
     <svg id="scene" role="img" aria-label="Modell mit Atmosphäre oben sowie Landlebewesen, Ozeanen und fossilen Energieträgern unten"></svg>
   </div>
-
-  <style>
-  .panel{margin-top:16px;padding:16px clamp(14px,2vw,22px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
-  .buttons{display:flex;gap:10px;flex-wrap:wrap}
-  .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:0 18px;min-height:48px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background .2s,transform .08s}
-  .btn:active{transform:translateY(1px)}
-  .btn:focus-visible,.speed input:focus-visible{outline:3px solid #7fb6ff;outline-offset:2px}
-  .btn svg{width:20px;height:20px;fill:currentColor;flex:none}
-  .primary{background:var(--land);color:#fff}
-  .primary:hover{background:#43a047}
-  .primary.on{background:#546e7a}
-  .primary.on:hover{background:#455a64}
-  .ghost{background:var(--soft);color:var(--ink)}
-  .ghost:hover{background:var(--line)}
-  .year{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;user-select:none;min-height:44px;position:relative}
-  .switch input{position:absolute;opacity:0;width:46px;height:28px;margin:0;cursor:pointer}
-  .track{width:48px;height:28px;border-radius:999px;background:#c3ced9;position:relative;transition:background .2s;flex:none}
-  .track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-  .switch input:checked+.track{background:var(--fossil)}
-  .switch input:checked+.track::after{transform:translateX(20px)}
-  .switch input:focus-visible+.track{outline:3px solid #7fb6ff;outline-offset:2px}
-  .speed{display:flex;align-items:center;gap:12px;margin-left:auto;font-weight:700;flex-wrap:wrap}
-  .speed input{width:clamp(160px,22vw,260px);height:28px;accent-color:var(--ocean);cursor:pointer}
-  .legend{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;border-top:1px solid var(--line);padding-top:12px;font-size:15px;color:var(--muted)}
-  .legend span{display:inline-flex;align-items:center;gap:8px}
-  .legend i{width:12px;height:12px;border-radius:50%;flex:none}
-  @media (max-width:700px){.speed{margin-left:0}}
-  @media (max-width:600px){.buttons{flex-basis:100%}.buttons .btn{flex:1 1 auto;justify-content:center;padding:0 12px}.speed{flex-basis:100%}.speed input{flex:1;width:auto}}
-  </style>
   <div class="card panel">
     <div class="buttons">
-      <button id="playBtn" class="btn primary" type="button">
+      <button id="playBtn" class="btn primary" type="button" aria-label="Simulation starten">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5v14l11-7z"/></svg>
         <span id="playLabel">Simulation starten</span>
       </button>
-      <button id="resetBtn" class="btn ghost" type="button">
+      <button id="resetBtn" class="btn ghost" type="button" aria-label="Zurücksetzen" title="Zurücksetzen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L7 6l5 4.5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
-        Zurücksetzen
+        <span class="reset-text">Zurücksetzen</span>
       </button>
     </div>
     <div class="year"><span id="year">0</span>. Jahr</div>
@@ -115,6 +148,12 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
       W: 900, M: 30, GAP: 22, atmY: 30, atmH: 220, between: 130, lowH: 200,
       OFF: 30, DEPTH: 40, PR: 25, line: 6,
       atmName: 28, atmNameY: 54, name: 21, nameY: 122, val: 25, valGap: 36, lineGap: 24, ptxt: 13.5, twoLine: false,
+      names: { atmosphere: ['Atmosphäre'], land: ['Landlebewesen'], ocean: ['Ozeane'], fossil: ['Fossile Energieträger'] }
+    },
+    flat: {
+      W: 900, M: 24, GAP: 20, atmY: 14, atmH: 140, between: 120, lowH: 160,
+      OFF: 38, DEPTH: 40, PR: 30, line: 7,
+      atmName: 24, atmNameY: 34, name: 23, nameY: 100, val: 26, valGap: 30, lineGap: 26, ptxt: 16, twoLine: false,
       names: { atmosphere: ['Atmosphäre'], land: ['Landlebewesen'], ocean: ['Ozeane'], fossil: ['Fossile Energieträger'] }
     },
     narrow: {
@@ -307,6 +346,7 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
     playBtn.classList.toggle('on', on);
     playIcon.setAttribute('d', on ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M8 5v14l11-7z');
     playLabel.textContent = on ? 'Pause' : 'Simulation starten';
+    playBtn.setAttribute('aria-label', playLabel.textContent);
   }
 
   playBtn.addEventListener('click', () => setRunning(!state.running));
@@ -335,7 +375,12 @@ h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weig
   speed.addEventListener('input', readSpeed);
 
   // Layout wechseln, wenn die Breite die Grenze überschreitet
-  const pick = () => (stage.clientWidth < 600 ? 'narrow' : 'wide');
+  // Je nach Form der verfügbaren Fläche: hoch (narrow), normal (wide) oder flach (flat)
+  const pick = () => {
+    const w = stage.clientWidth, h = stage.clientHeight || 1, r = w / h;
+    if (w < 520 || r < 1.15) return 'narrow';
+    return r > 1.75 ? 'flat' : 'wide';
+  };
   const ro = new ResizeObserver(() => { const m = pick(); if (m !== mode) build(m); });
   ro.observe(stage);
 
