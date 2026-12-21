@@ -648,49 +648,26 @@
             background: #dc2626;
         }
 
-        /* Help Panel */
-        .help-panel {
-            display: none;
-            position: fixed;
-            top: 80px;
-            right: 20px;
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            max-width: 350px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            z-index: 500;
-        }
-
-        .help-panel.active {
-            display: block;
-        }
-
-        .help-panel h3 {
-            margin-bottom: 12px;
-            font-size: 16px;
-        }
-
-        .help-panel ul {
-            list-style: none;
-            padding: 0;
-        }
-
-        .help-panel li {
-            padding: 6px 0;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-
-        .help-panel .shortcut {
-            display: inline-block;
-            background: var(--hover-color);
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 12px;
-            margin-right: 6px;
-        }
+        /* Hilfe, Freie Tage, Einstellungen */
+        .modal-head { position: sticky; top: -24px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -24px -24px 8px; padding: 14px 14px 10px 24px; background: white; }
+        .modal .modal-head h2 { margin: 0; }
+        .modal-close { width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--text-color); font-size: 18px; cursor: pointer; }
+        .modal-close:hover { background: var(--hover-color); }
+        .help h3 { margin: 18px 0 4px; font-size: 17px; }
+        .help dl { display: grid; grid-template-columns: 7.5em 1fr; gap: 6px 12px; margin: 0; font-size: 15px; line-height: 1.45; }
+        .help dt { font-weight: 600; }
+        .help dd { margin: 0; }
+        .help .modal-actions { margin-top: 20px; }
+        .only-touch, body.touch .only-mouse { display: none !important; }
+        body.touch .only-touch { display: revert !important; }
+        .period-hint { padding: 10px 12px; border-radius: 6px; background: var(--hover-color); font-size: 15px; line-height: 1.45; }
+        .period-hint strong { display: block; margin-top: 6px; color: #a9142b; }
+        #schoolWeekGroup { margin: -6px 0 16px; }
+        #schoolWeekGroup summary { padding: 8px 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .free-days { display: grid; gap: 6px; margin: 4px 0 16px; }
+        .free-days button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; min-height: 48px; align-items: center; padding: 8px 12px; border: 0; border-left: 8px solid #facc15; border-radius: 6px; background: var(--hover-color); color: var(--text-color); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+        .free-days button:hover { background: #fef3b0; }
+        .free-days b { font-weight: 600; }
 
         #importFileInput {
             display: none;
@@ -883,10 +860,6 @@
         .form-group input, .form-group textarea, .form-group select { border-color: #8ba5a0; font-size: 16px; }
         .form-group input[type=checkbox] { accent-color: var(--board); }
         .color-option { width: 36px; }
-        .help-panel { top: 116px; max-height: calc(100vh - 132px); overflow-y: auto; }
-        .help-panel h3 { font-size: 20px; }
-        .help-panel li { font-size: 14px; }
-        .help-panel .shortcut { font-family: inherit; font-weight: 600; font-size: 13px; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
         /* Heute: überall dasselbe Grün, im Kopf, als Band im Plan und in der Wochenleiste */
@@ -1089,6 +1062,8 @@
             .reminder-bar { padding: 6px 10px; }
             .task-row, .task-column-header, .add-task { padding-left: 10px; }
             .modal { width: calc(100% - 16px); padding: 18px 16px; }
+            .modal-head { top: -18px; margin: -18px -16px 6px; padding: 10px 8px 6px 16px; }
+            .help dl { grid-template-columns: 6.2em 1fr; }
             #blockModal .modal-actions { bottom: -18px; margin: 8px -16px -18px; padding: 10px 16px; gap: 8px; }
             .alpen { display: block; }
             .alpen-letter { float: left; margin-right: 10px; }
@@ -1168,6 +1143,7 @@
             <p id="lastExport"></p>
             <hr>
             <button id="planInfoBtn">Titel und Namen</button>
+            <button id="freeDaysBtn">Freie Tage</button>
             <button id="settingsBtn">Einstellungen</button>
             <button id="helpBtn">Hilfe</button>
             <hr>
@@ -1511,38 +1487,34 @@
         <div class="modal">
             <h2>Einstellungen</h2>
             <form id="settingsForm">
-                <div class="form-group">
-                    <label for="settingsStartWeek">Startwoche (KW)</label>
-                    <input type="number" id="settingsStartWeek" min="1" max="53" required>
-                    <small>Kalenderwoche der ersten Spalte. Aufgaben, Deadlines und Ferien bleiben an ihrem Datum.</small>
+                <div class="date-pair">
+                    <div class="form-group">
+                        <label for="settingsStart">Projektstart</label>
+                        <input type="date" id="settingsStart" min="2020-01-01" max="2040-12-31" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="settingsWeeksCount">Dauer in Wochen</label>
+                        <input type="number" id="settingsWeeksCount" min="4" max="52" required>
+                    </div>
                 </div>
+                <p class="period-hint form-group" id="settingsHint"></p>
                 <div class="form-group">
-                    <label for="settingsStartYear">Startjahr</label>
-                    <input type="number" id="settingsStartYear" min="2020" max="2040" required>
-                </div>
-                <div class="form-group">
-                    <label for="settingsWeeksCount">Anzahl Wochen</label>
-                    <input type="number" id="settingsWeeksCount" min="4" max="52" required>
-                    <small>Wie viele Wochen sollen angezeigt werden?</small>
-                </div>
-                <div class="form-group">
-                    <label for="weekLabelSelect">Wochen anzeigen als</label>
+                    <label for="weekLabelSelect">So heissen die Wochen im Plan</label>
                     <select id="weekLabelSelect">
-                        <option value="kw">Kalenderwoche: KW 50</option>
-                        <option value="sw">Schulwoche: SW 17</option>
-                        <option value="kw-sw">Beide: KW 50 (SW 17)</option>
-                        <option value="sw-kw">Beide: SW 17 (KW 50)</option>
+                        <option value="sw">Schulwoche</option>
+                        <option value="kw">Kalenderwoche</option>
+                        <option value="sw-kw">Schulwoche, klein die Kalenderwoche</option>
+                        <option value="kw-sw">Kalenderwoche, klein die Schulwoche</option>
                     </select>
                 </div>
-                <div class="form-group" id="schoolWeekGroup">
-                    <label for="settingsSchoolWeek">Erste Schulwoche im Plan (SW)</label>
-                    <input type="number" id="settingsSchoolWeek" min="1" max="45" placeholder="z.B. 17">
-                    <small>Nummer der ersten Woche im Plan, die keine Ferienwoche ist. Wochen, in denen Montag bis Freitag frei ist, werden nicht mitgezählt. Nach Ferien mit dem Namen «Sommerferien» beginnt es wieder bei SW 1.</small>
-                </div>
-                <div class="form-group">
-                    <label>Freie Tage eintragen</label>
-                    <small>Ferien, Feiertage und andere freie Tage: im Plan oben mit Rechtsklick auf eine Woche oder einen Tag, mit dem Finger lange drücken.</small>
-                </div>
+                <details id="schoolWeekGroup">
+                    <summary>Stimmt die Nummer der Schulwoche nicht?</summary>
+                    <div class="form-group">
+                        <label for="settingsSchoolWeek">Nummer der ersten Schulwoche im Plan</label>
+                        <input type="number" id="settingsSchoolWeek" min="1" max="45" placeholder="z.B. 17">
+                        <small>Die folgenden Wochen zählen von dort weiter. Ferienwochen zählen nicht mit.</small>
+                    </div>
+                </details>
                 <div class="modal-actions">
                     <button type="button" class="btn" id="cancelSettingsBtn">Abbrechen</button>
                     <button type="submit" class="btn btn-primary">Speichern</button>
@@ -1551,39 +1523,53 @@
         </div>
     </div>
 
-    <!-- Help Panel -->
-    <div class="help-panel" id="helpPanel">
-        <h3>Tastaturkürzel &amp; Bedienung</h3>
-        <ul>
-            <li><span class="shortcut">Doppelklick</span> auf leere Zelle: Neue Aufgabe (oder «+ Aufgabe» oben)</li>
-            <li><span class="shortcut">Rechtsklick</span> in den Zeitplan: Aufgabe oder Deadline an dieser Stelle einfügen</li>
-            <li><span class="shortcut">Doppelklick</span> auf Aufgabe: Bearbeiten und mit ALPEN planen</li>
-            <li><span class="shortcut">Klick</span> auf den Titel: Projekttitel und Namen ändern</li>
-            <li><span class="shortcut">Doppelklick</span> auf Bereich: Umbenennen</li>
-            <li><span class="shortcut">Ziehen</span> Aufgabe verschieben</li>
-            <li><span class="shortcut">Rand ziehen</span> Dauer ändern</li>
-            <li><span class="shortcut">Ctrl+Mausrad</span> über dem Zeitplan: zoomen («Wochen» und «Tage» stellen die normale Grösse wieder her)</li>
-            <li><span class="shortcut">Rechtsklick</span> oben auf eine Woche oder einen Tag: Ferien, Feiertag oder anderen freien Tag eintragen</li>
-            <li><span class="shortcut">Shift+Klick</span> Mehrere Aufgaben auswählen</li>
-            <li><span class="shortcut">Ctrl+S</span> Speichern, <span class="shortcut">Ctrl+O</span> Öffnen</li>
-            <li><span class="shortcut">Ctrl+Z</span> Rückgängig, <span class="shortcut">Ctrl+Y</span> Wiederholen</li>
-            <li><span class="shortcut">Entf/Del</span> Ausgewählte Aufgaben löschen</li>
-            <li><span class="shortcut"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></span> Bereich verschieben (Maus über den Bereich halten)</li>
-        </ul>
-        <h3 style="margin-top: 14px;">Mit Finger oder Stift</h3>
-        <ul>
-            <li><span class="shortcut">Antippen</span> Aufgabe auswählen, Bereich oder Deadline öffnen</li>
-            <li><span class="shortcut">Halten + ziehen</span> Aufgabe oder Deadline verschieben</li>
-            <li><span class="shortcut">Mehrere auswählen</span> danach weitere Aufgaben antippen, dann zusammen verschieben oder löschen</li>
-            <li><span class="shortcut">Zwei Finger</span> auf- oder zuziehen: Zeitplan zoomen</li>
-            <li><span class="shortcut">Griffe ziehen</span> Dauer der ausgewählten Aufgabe ändern</li>
-            <li><span class="shortcut">Lange drücken</span> auf freie Stelle: Aufgabe oder Deadline einfügen</li>
-            <li><span class="shortcut">Lange drücken</span> oben auf eine Woche oder einen Tag: Ferien, Feiertag oder anderen freien Tag eintragen</li>
-        </ul>
-        <p style="margin-top: 12px; font-size: 12px; color: var(--secondary-color);">
-            Überlappende Aufgaben werden transparent dargestellt. Die Aufgabe unter dem Mauszeiger wird deckend und kommt nach vorne.
-            Alles wird laufend in diesem Browser gespeichert. In Edge und Chrome am Computer kannst du den Plan mit Menü, Plan speichern zusätzlich als Datei ablegen, zum Beispiel im OneDrive-Ordner. Danach speichert der Planer jede Änderung automatisch in diese Datei. Öffnen: Menü, Plan öffnen, oder die Datei auf den Planer ziehen.
-        </p>
+    <!-- Freie Tage -->
+    <div class="modal-overlay" id="freeDaysModal">
+        <div class="modal">
+            <div class="modal-head"><h2>Freie Tage</h2><button type="button" class="modal-close" data-close="freeDaysModal" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="free-days" id="freeDaysList"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn" data-close="freeDaysModal">Schliessen</button>
+                <button type="button" class="btn btn-primary" id="addFreeDays">Freie Tage eintragen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hilfe -->
+    <div class="modal-overlay" id="helpModal">
+        <div class="modal help">
+            <div class="modal-head"><h2>Hilfe</h2><button type="button" class="modal-close" data-close="helpModal" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <h3>Aufgaben</h3>
+            <dl>
+                <dt>Neu</dt><dd><span class="only-mouse">«+ Aufgabe» oben, oder Doppelklick auf die Stelle im Plan</span><span class="only-touch">«+ Aufgabe» oben, oder lange auf die Stelle im Plan drücken</span></dd>
+                <dt>Ändern</dt><dd><span class="only-mouse">Doppelklick auf die Aufgabe</span><span class="only-touch">Aufgabe antippen, dann «Bearbeiten»</span></dd>
+                <dt>Verschieben</dt><dd><span class="only-mouse">Mit der Maus ziehen</span><span class="only-touch">Finger auf der Aufgabe halten, dann ziehen</span></dd>
+                <dt>Dauer</dt><dd><span class="only-mouse">Am linken oder rechten Rand ziehen</span><span class="only-touch">Aufgabe antippen, dann an den Griffen links und rechts ziehen</span></dd>
+                <dt>Mehrere</dt><dd><span class="only-mouse">Umschalttaste halten und Aufgaben anklicken, dann zusammen verschieben oder löschen</span><span class="only-touch">Aufgabe antippen, «Mehrere auswählen», weitere antippen, dann zusammen verschieben oder löschen</span></dd>
+                <dt>Löschen</dt><dd><span class="only-mouse">Aufgabe anklicken, dann «Löschen»</span><span class="only-touch">Aufgabe antippen, dann «Löschen»</span></dd>
+            </dl>
+            <h3>Bereiche und Deadlines</h3>
+            <dl>
+                <dt>Bereich</dt><dd><span class="only-mouse">«+ Bereich» links. Doppelklick auf den Namen zum Umbenennen, Pfeile daneben zum Ordnen</span><span class="only-touch">«+ Bereich» links. Namen antippen zum Umbenennen, Ordnen oder Löschen</span></dd>
+                <dt>Deadline</dt><dd><span class="only-mouse">«+ Deadline» oben. Zum Ändern anklicken, zum Verschieben ziehen</span><span class="only-touch">«+ Deadline» oben. Zum Ändern antippen, zum Verschieben halten und ziehen</span></dd>
+                <dt>Freie Tage</dt><dd>Menü, «Freie Tage»: Ferien, Feiertage und anderes</dd>
+            </dl>
+            <h3>Ansicht</h3>
+            <dl>
+                <dt>Umschalten</dt><dd>«Wochen», «Tage» und «Plan» oben links. «Plan» zeigt das ganze Projekt. In «Tage» wählst du unten die Woche.</dd>
+                <dt>Zoomen</dt><dd><span class="only-mouse">Ctrl-Taste halten und Mausrad drehen</span><span class="only-touch">Zwei Finger auf- oder zuziehen</span></dd>
+                <dt>Zurück</dt><dd><span class="only-mouse">«Wochen» oder «Tage» anklicken stellt die normale Grösse wieder her</span><span class="only-touch">«Wochen» oder «Tage» antippen stellt die normale Grösse wieder her</span></dd>
+            </dl>
+            <h3>Speichern</h3>
+            <dl>
+                <dt>Automatisch</dt><dd>Jede Änderung wird sofort in diesem Browser gespeichert.</dd>
+                <dt>Als Datei</dt><dd>Menü, «Plan speichern». So kannst du den Plan weitergeben oder an einem anderen Gerät öffnen.</dd>
+                <dt>Fehler?</dt><dd><span class="only-mouse">Pfeil «Rückgängig» oben, oder Ctrl+Z</span><span class="only-touch">Pfeil «Rückgängig» oben</span></dd>
+            </dl>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary" data-close="helpModal">Schliessen</button>
+            </div>
+        </div>
     </div>
 
     <input type="file" id="importFileInput" accept=".projektplan,.json,application/json,application/octet-stream">
@@ -1808,12 +1794,17 @@
 
     const planWindow = () => ({ start: dayIndexToDateString(0), end: dayIndexToDateString(WEEKS_COUNT * DAYS_PER_WEEK - 1) });
 
+    /** Kalenderwoche und zugehöriges Jahr eines Montags. */
+    function isoWeek(monday) {
+        const thursday = new Date(addDays(monday, 3) + 'T00:00:00Z');
+        const year = thursday.getUTCFullYear();
+        return { year, week: Math.floor((thursday - Date.UTC(year, 0, 1)) / MS_PER_DAY / DAYS_PER_WEEK) + 1 };
+    }
+
     /** Setzt den Zeitraum eines neuen Plans samt Ferien und Schulwoche. Selbst markierte freie Tage bleiben. */
     function setPlanPeriod(date, weeks) {
         const monday = mondayOf(date);
-        const thursday = new Date(addDays(monday, 3) + 'T00:00:00Z');
-        startYear = thursday.getUTCFullYear();
-        startWeek = Math.floor((thursday - Date.UTC(startYear, 0, 1)) / MS_PER_DAY / DAYS_PER_WEEK) + 1;
+        ({ week: startWeek, year: startYear } = isoWeek(monday));
         WEEKS_COUNT = weeks;
         dayViewOffset = 0;
         const shown = planWindow();
@@ -3090,7 +3081,7 @@
         openHolidayModal(e.clientX, e.clientY);
     }
 
-    /** Freien Zeitraum anlegen, benennen, ändern oder entfernen. */
+    /** Kopfzeile: freie Tage an dieser Stelle eintragen oder bearbeiten. */
     function openHolidayModal(clientX, clientY) {
         const offset = viewMode === 'days' ? dayViewOffset * DAYS_PER_WEEK : 0;
         const day = offset + Math.floor(getGridPoint(clientX, clientY).x / getDayWidth());
@@ -3099,26 +3090,54 @@
         // genau getroffen, sonst in der Wochenansicht der erste Zeitraum dieser Woche
         const hit = findFree(ranges, day) ||
             (viewMode === 'weeks' && ranges.find(r => r.from <= weekStart + 6 && r.to >= weekStart));
-        const existing = hit ? hit.range : null;
+        editFreeDays(hit ? hit.range : null,
+            dayIndexToDateString(viewMode === 'weeks' ? weekStart : day),
+            dayIndexToDateString(viewMode === 'weeks' ? weekStart + 6 : day));
+    }
 
+    let leaveFreeDays = () => {};
+
+    /** Alle freien Tage im Plan, zum Antippen und Ergänzen. */
+    function openFreeDays() {
+        const list = document.getElementById('freeDaysList');
+        list.innerHTML = '';
+        const shown = getFreeRanges().map(r => r.range).filter(range => overlaps(range, planWindow()));
+        shown.forEach(range => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.innerHTML = `<b>${escapeHtml(range.name || 'Frei')}</b><span>${formatDate(range.start)}${range.end > range.start ? ` bis ${formatDate(range.end)}` : ''}</span>`;
+            button.addEventListener('click', () => editFreeDays(range, range.start, range.end, true));
+            list.appendChild(button);
+        });
+        if (!shown.length) list.textContent = 'In diesem Plan sind noch keine freien Tage eingetragen.';
+        openModal('freeDaysModal');
+    }
+
+    /** Freien Zeitraum anlegen, benennen, ändern oder entfernen. */
+    function editFreeDays(existing, from, to, fromList = false) {
+        closeModal('freeDaysModal');
         const name = document.getElementById('holidayName');
         const start = document.getElementById('holidayStart');
         const end = document.getElementById('holidayEnd');
         document.getElementById('holidayModalTitle').textContent = existing ? 'Freie Tage bearbeiten' : 'Freie Tage eintragen';
         document.getElementById('holidayDelete').style.display = existing ? '' : 'none';
         name.value = existing ? existing.name : '';
-        start.value = existing ? existing.start : dayIndexToDateString(viewMode === 'weeks' ? weekStart : day);
-        end.value = existing ? existing.end : dayIndexToDateString(viewMode === 'weeks' ? weekStart + 6 : day);
+        start.value = existing ? existing.start : from;
+        end.value = existing ? existing.end : to;
         end.min = start.value;
         start.onchange = () => {
             end.min = start.value;
             if (end.value < start.value) end.value = start.value;
         };
 
+        leaveFreeDays = () => {
+            closeModal('holidayModal');
+            if (fromList) openFreeDays();
+        };
         const finish = () => {
             saveToLocalStorage();
             render();
-            closeModal('holidayModal');
+            leaveFreeDays();
         };
         document.getElementById('holidayForm').onsubmit = e => {
             e.preventDefault();
@@ -3458,30 +3477,64 @@
     }
 
     /** Startnummer nur zeigen und verlangen, wenn Schulwochen angezeigt werden. */
+    /** Schulwochen-Nummer nur anbieten, wenn Schulwochen angezeigt werden; offen, solange sie fehlt. */
     function updateSchoolWeekField() {
         const needed = document.getElementById('weekLabelSelect').value !== 'kw';
-        document.getElementById('schoolWeekGroup').style.display = needed ? '' : 'none';
-        document.getElementById('settingsSchoolWeek').required = needed;
+        const field = document.getElementById('settingsSchoolWeek');
+        const group = document.getElementById('schoolWeekGroup');
+        group.style.display = needed ? '' : 'none';
+        field.required = needed;
+        if (needed && !field.value) group.open = true;
+    }
+
+    /** Sagt in ganzen Sätzen, was der gewählte Zeitraum bedeutet. */
+    function updateSettingsHint() {
+        const start = document.getElementById('settingsStart').value;
+        const weeks = parseInt(document.getElementById('settingsWeeksCount').value);
+        const hint = document.getElementById('settingsHint');
+        hint.textContent = '';
+        if (!start || !(weeks >= 4 && weeks <= 52)) {
+            hint.textContent = 'Wähle ein Datum und eine Dauer zwischen 4 und 52 Wochen.';
+            return;
+        }
+        const window = { start: mondayOf(start), end: addDays(mondayOf(start), weeks * DAYS_PER_WEEK - 1) };
+        hint.textContent = `Der Plan geht von Montag, ${formatDate(window.start)} bis Sonntag, ${formatDate(window.end)}.`;
+        const outside = blocks.filter(block => !overlaps(window, {
+            start: dayIndexToDateString(block.startDayIndex), end: dayIndexToDateString(block.endDayIndex)
+        })).length + deadlines.filter(d => d.date < window.start || d.date > window.end).length;
+        if (!outside) return;
+        const warning = document.createElement('strong');
+        warning.textContent = outside === 1
+            ? '1 Eintrag liegt ausserhalb und ist dann nicht zu sehen. Er wird nicht gelöscht.'
+            : `${outside} Einträge liegen ausserhalb und sind dann nicht zu sehen. Sie werden nicht gelöscht.`;
+        hint.appendChild(warning);
     }
 
     function openSettingsModal() {
-        document.getElementById('settingsStartWeek').value = startWeek;
-        document.getElementById('settingsStartYear').value = startYear;
+        const start = document.getElementById('settingsStart');
+        const schoolWeek = document.getElementById('settingsSchoolWeek');
+        start.value = dayIndexToDateString(0);
         document.getElementById('settingsWeeksCount').value = WEEKS_COUNT;
         document.getElementById('weekLabelSelect').value = weekLabelMode;
-        document.getElementById('settingsSchoolWeek').value = schoolWeekStart || '';
+        schoolWeek.value = schoolWeekStart || '';
+        document.getElementById('schoolWeekGroup').open = false;
+        start.oninput = () => {
+            // Neuer Start: Nummer aus dem Thurgauer Schulkalender übernehmen
+            const number = start.value && mondayOf(start.value) !== dayIndexToDateString(0)
+                ? calendarSchoolWeek(mondayOf(start.value)) : schoolWeekStart;
+            if (number) schoolWeek.value = number;
+            updateSettingsHint();
+        };
+        document.getElementById('settingsWeeksCount').oninput = updateSettingsHint;
         updateSchoolWeekField();
+        updateSettingsHint();
         openModal('settingsModal');
     }
 
     function saveSettings() {
-        const newStartWeek = parseInt(document.getElementById('settingsStartWeek').value);
-        const newStartYear = parseInt(document.getElementById('settingsStartYear').value);
+        const monday = mondayOf(document.getElementById('settingsStart').value);
+        const { week: newStartWeek, year: newStartYear } = isoWeek(monday);
         const newWeeksCount = parseInt(document.getElementById('settingsWeeksCount').value);
-
-        if (isNaN(newStartWeek) || newStartWeek < 1 || newStartWeek > 53) return tell('Startwoche muss zwischen 1 und 53 liegen!');
-        if (isNaN(newStartYear) || newStartYear < 2020 || newStartYear > 2040) return tell('Startjahr muss zwischen 2020 und 2040 liegen!');
-        if (isNaN(newWeeksCount) || newWeeksCount < 4 || newWeeksCount > 52) return tell('Anzahl Wochen muss zwischen 4 und 52 liegen!');
 
         weekLabelMode = document.getElementById('weekLabelSelect').value;
         const newSchoolWeek = parseInt(document.getElementById('settingsSchoolWeek').value) || null;
@@ -3526,6 +3579,11 @@
 
     const openModal = id => document.getElementById(id).classList.add('active');
     const closeModal = id => document.getElementById(id).classList.remove('active');
+
+    function openHelp() {
+        openModal('helpModal');
+        document.querySelector('#helpModal .modal').scrollTop = 0;
+    }
 
     // ========== ANSICHT ==========
     /** Der Wechsel über die Knöpfe stellt auch die normale Grösse wieder her. */
@@ -4151,7 +4209,7 @@
         on('welcomeEmpty', startEmptyPlan);
         on('welcomeOpen', openPlan);
         on('welcomeExample', showExample);
-        on('helpBtn', () => document.getElementById('helpPanel').classList.toggle('active'));
+        on('helpBtn', openHelp);
 
         on('tabBasics', () => showBlockTab('Basics'));
         on('tabAlpen', () => showBlockTab('Alpen'));
@@ -4160,7 +4218,18 @@
         on('cancelBlockBtn', () => closeModal('blockModal'));
         on('cancelTaskBtn', () => closeModal('taskModal'));
         on('cancelDeadlineBtn', () => closeModal('deadlineModal'));
-        on('cancelHolidayBtn', () => closeModal('holidayModal'));
+        on('cancelHolidayBtn', () => leaveFreeDays());
+        on('freeDaysBtn', openFreeDays);
+        on('addFreeDays', () => {
+            const day = dayIndexToDateString(todayIndex() || 0);
+            editFreeDays(null, day, day, true);
+        });
+        document.querySelectorAll('[data-close]').forEach(button =>
+            button.addEventListener('click', () => closeModal(button.dataset.close)));
+        // Fenster zum Nachschauen gehen auch mit einem Klick daneben zu
+        ['helpModal', 'freeDaysModal'].forEach(id => document.getElementById(id).addEventListener('click', e => {
+            if (e.target.id === id) closeModal(id);
+        }));
         on('cancelSettingsBtn', () => closeModal('settingsModal'));
 
         // Menü: schliesst nach Auswahl, Klick daneben oder Escape
@@ -4186,6 +4255,10 @@
 
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && closeAsk) { closeAsk(null); return; }
+            if (e.key === 'Escape') {
+                if (document.getElementById('holidayModal').classList.contains('active')) leaveFreeDays();
+                else ['helpModal', 'freeDaysModal', 'settingsModal'].forEach(closeModal);
+            }
             if (e.target.matches('input, textarea, select') || document.querySelector('.modal-overlay.active')) return;
 
             if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -4202,7 +4275,7 @@
             }
             if (e.key === 'F1' || e.key === '?') {
                 e.preventDefault();
-                document.getElementById('helpPanel').classList.toggle('active');
+                openHelp();
             }
         });
 
