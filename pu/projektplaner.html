@@ -12,7 +12,7 @@
             --border-color: #e2e8f0;
             --text-color: #1e293b;
             --hover-color: #f1f5f9;
-            --header-height: 60px;
+            --header-height: 76px;
             --task-width: 180px;
             --row-height: 60px;
         }
@@ -409,6 +409,8 @@
         .block.overlapping {
             opacity: 0.75;
         }
+
+        .block.narrow { padding-left: 14px; padding-right: 2px; }
 
         .block-content {
             flex: 1;
@@ -813,6 +815,10 @@
         .week-sub { display: block; font-size: 12px; font-weight: 400; line-height: 1.1; color: #38545a; }
         .week-sub + .week-dates { margin-top: 0; }
         .week-cell-header .cell-label { max-width: 100%; }
+        .week-cell-header { align-items: flex-start; padding-top: 5px; }
+        .week-cell-header .week-dates { margin-top: 1px; font-size: 12px; line-height: 1.15; white-space: nowrap; color: var(--text-color); }
+        .week-span { position: absolute; top: 41px; z-index: 1; font-size: 12px; line-height: 14px; text-align: center; color: #38545a; pointer-events: none; }
+        #planYears { display: block; font-size: 13px; font-weight: 400; color: #cfe3de; }
         .day-nav-toolbar { background: var(--board-deep); border: 0; padding: 3px 6px; border-radius: 8px; }
         .day-nav-toolbar span { color: #fff; }
         .day-nav-toolbar button { background: transparent; border: 0; color: #fff; }
@@ -894,6 +900,7 @@
 
         .free-label {
             position: absolute;
+            bottom: 3px;
             z-index: 2;
             box-sizing: border-box;
             width: max-content;
@@ -909,7 +916,6 @@
             text-align: center;
             pointer-events: none;
         }
-        .free-label.wrap { white-space: normal; hyphens: auto; line-height: 12px; padding: 1px 2px; max-height: 26px; }
         .date-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .hint { color: var(--secondary-color); }
 
@@ -1183,7 +1189,7 @@
         <div class="board-container">
             <div class="task-column">
                 <div class="task-column-header">
-                    <span>Bereiche</span>
+                    <span>Bereiche<small id="planYears"></small></span>
                     <div class="column-resize-handle" id="columnResizeHandle"></div>
                 </div>
                 <div class="task-list-wrapper">
@@ -1584,6 +1590,7 @@
     // ========== KONSTANTEN & STATE ==========
     const MS_PER_DAY = 86400000;
     const ROW_HEIGHT = 60;
+    const HEADER_HEIGHT = 76; // wie --header-height im CSS
     const DAYS_PER_WEEK = 7;
     const DAY_VIEW_WEEKS = 3;
     const DAY_VIEW_CELLS = DAY_VIEW_WEEKS * DAYS_PER_WEEK; // 21
@@ -1829,6 +1836,24 @@
         return { main, sub, year, text: extra ? `${main} (${extra})` : main };
     }
 
+    /** Tag und Monat, zum Beispiel 4.1. */
+    function shortDate(dayIndex) {
+        const [, month, day] = dayIndexToDateString(dayIndex).split('-');
+        return `${parseInt(day)}.${parseInt(month)}.`;
+    }
+
+    /** Montag bis Sonntag einer Woche, zum Beispiel 4.–10.1. oder 29.3.–4.4. */
+    function weekDates(index) {
+        const first = shortDate(index * DAYS_PER_WEEK);
+        const last = shortDate(index * DAYS_PER_WEEK + 6);
+        const sameMonth = first.split('.')[1] === last.split('.')[1];
+        return `${sameMonth ? first.split('.')[0] + '.' : first}–${last}`;
+    }
+
+    /** Woche für Auswahllisten: Nummer, Daten und Jahr. */
+    const weekOptionText = index =>
+        `${getWeekDisplay(index).text}, ${weekDates(index)}${dayIndexToDateString(index * DAYS_PER_WEEK + 6).slice(0, 4)}`;
+
     function dayIndexToLabel(absoluteDayIndex) {
         const dayOfWeek = absoluteDayIndex % DAYS_PER_WEEK;
         return {
@@ -2003,19 +2028,19 @@
         return true;
     }
 
-    /** Beispiel: Projektarbeit im Projektunterricht, Januar bis April 2027 (Ferien Kanton Thurgau). */
+    /** Beispiel: Projektarbeit im Projektunterricht, Dezember 2026 bis März 2027 (Ferien Kanton Thurgau). */
     function loadExampleData() {
         planTitle = 'Seifenkiste';
         planAuthors = 'Lena und Tim';
-        startWeek = 1;
-        startYear = 2027;
+        startWeek = 51;
+        startYear = 2026;
         WEEKS_COUNT = 14;
         dayViewOffset = 0;
-        schoolWeekStart = 18;
+        schoolWeekStart = 17;
         weekLabelMode = 'sw-kw';
         freeRanges = [
-            { name: 'Sportferien', start: '2027-02-01', end: '2027-02-07' },
-            { name: 'Frühlingsferien', start: '2027-03-26', end: '2027-04-11' }
+            { name: 'Weihnachtsferien', start: '2026-12-21', end: '2027-01-03' },
+            { name: 'Sportferien', start: '2027-02-01', end: '2027-02-07' }
         ];
 
         tasks = ['Planung', 'Recherche', 'Bau', 'Dokumentation', 'Präsentation']
@@ -2024,19 +2049,19 @@
         const block = (id, taskId, startDayIndex, endDayIndex, title, color, notes = '', milestone = false) =>
             ({ id, taskId, startDayIndex, endDayIndex, title, color: COLORS[color], notes, milestone });
         blocks = [
-            block(1, 1, 0, 11, 'Idee und Skizze', 0, 'Thema wählen, Team bilden, erste Skizze zeichnen'),
-            block(2, 1, 14, 25, 'Materialliste', 0, 'Holz, Räder, Lenkung, Bremse, Kosten schätzen'),
-            block(3, 2, 7, 25, 'Wie fährt sie schnell?', 6, 'Reibung, Gewicht, Radgrösse vergleichen'),
-            block(4, 3, 14, 25, 'Modell bauen', 2, 'Kleines Modell im Massstab 1:10'),
-            block(5, 3, 35, 60, 'Seifenkiste bauen', 2, 'Rahmen, Achsen, Lenkung, Bremse', true),
-            block(6, 3, 63, 74, 'Testen', 7, 'Bremsweg und Zeit messen, verbessern'),
-            block(7, 4, 7, 25, 'Arbeitsjournal', 4, 'Nach jeder Lektion kurz nachführen'),
-            block(8, 4, 42, 74, 'Bericht schreiben', 4, 'Einleitung, Bauanleitung, Messungen, Rückblick'),
-            block(9, 5, 56, 79, 'Plakat und Vortrag', 5, 'Vortrag vor einer anderen Gruppe üben')
+            block(1, 1, 0, 4, 'Idee', 0, 'Thema wählen, Team bilden, erste Skizze zeichnen'),
+            block(2, 1, 21, 32, 'Materialliste', 0, 'Holz, Räder, Lenkung, Bremse, Kosten schätzen'),
+            block(3, 2, 21, 39, 'Wie fährt sie schnell?', 6, 'Reibung, Gewicht, Radgrösse vergleichen'),
+            block(4, 3, 28, 46, 'Modell bauen', 2, 'Kleines Modell im Massstab 1:10'),
+            block(5, 3, 56, 74, 'Seifenkiste bauen', 2, 'Rahmen, Achsen, Lenkung, Bremse', true),
+            block(6, 3, 77, 88, 'Testen', 7, 'Bremsweg und Zeit messen, verbessern'),
+            block(7, 4, 21, 46, 'Arbeitsjournal', 4, 'Nach jeder Lektion kurz nachführen'),
+            block(8, 4, 63, 88, 'Bericht schreiben', 4, 'Einleitung, Bauanleitung, Messungen, Rückblick'),
+            block(9, 5, 77, 95, 'Plakat und Vortrag', 5, 'Vortrag vor einer anderen Gruppe üben')
         ];
 
         // ALPEN-Angaben: Schritte [Text, Lektionen, erledigt], Puffer, Wichtigkeit, wer, gebraucht, Rückblick.
-        // Stand etwa Projektmitte: Vorarbeiten erledigt, Bau läuft, Abschluss geplant.
+        // Stand kurz nach dem Start: Idee erledigt, Vorarbeiten begonnen, der Rest geplant.
         const plan = (id, steps, buffer, priority, who, actual = null, review = '') => {
             const target = blocks.find(b => b.id === id);
             target.alpen = {
@@ -2047,19 +2072,19 @@
         };
         plan(1, [['Ideen sammeln', 1, 1], ['Thema und Team festlegen', 0.5, 1], ['Skizze mit Massen zeichnen', 1.5, 1]],
             2, 'muss', 'Lena und Tim', 4, 'Die Skizze war gut. Nächstes Mal schreiben wir die Masse von Anfang an dazu.');
-        plan(2, [['Teile aus der Skizze auflisten', 1, 1], ['Preise vergleichen', 1, 1], ['Liste mit der Lehrperson besprechen', 0.5, 1]],
-            1.5, 'muss', 'Tim', 5, 'Preise suchen dauerte länger als gedacht. Wir teilen das nächstes Mal auf.');
-        plan(3, [['Drei gute Quellen finden', 1, 1], ['Versuch: grosse und kleine Räder', 2, 1], ['Ergebnisse in eine Tabelle eintragen', 1, 1]],
-            2.5, 'soll', 'Lena', 6, 'Der Versuch hat viel gebracht. Wir messen nächstes Mal dreimal statt einmal.');
-        plan(4, [['Masse im Massstab 1:10 umrechnen', 1, 1], ['Teile aus Karton ausschneiden', 1, 1], ['Modell zusammenkleben', 1, 1]],
-            2, 'soll', 'Lena und Tim', 5, 'Am Modell sahen wir, dass die Lenkung zu eng war. Das hat uns beim Bau geholfen.');
-        plan(5, [['Holz zusägen', 2, 1], ['Rahmen schrauben', 2, 1], ['Achsen und Räder montieren', 2], ['Lenkung einbauen', 2], ['Bremse einbauen', 1]],
+        plan(2, [['Teile aus der Skizze auflisten', 1, 1], ['Preise vergleichen', 1], ['Liste mit der Lehrperson besprechen', 0.5]],
+            1.5, 'muss', 'Tim');
+        plan(3, [['Drei gute Quellen finden', 1, 1], ['Versuch: grosse und kleine Räder', 2], ['Ergebnisse in eine Tabelle eintragen', 1]],
+            2.5, 'soll', 'Lena');
+        plan(4, [['Masse im Massstab 1:10 umrechnen', 1], ['Teile aus Karton ausschneiden', 1], ['Modell zusammenkleben', 1]],
+            2, 'soll', 'Lena und Tim');
+        plan(5, [['Holz zusägen', 2], ['Rahmen schrauben', 2], ['Achsen und Räder montieren', 2], ['Lenkung einbauen', 2], ['Bremse einbauen', 1]],
             6, 'muss', 'Lena und Tim');
         plan(6, [['Teststrecke absperren', 0.5], ['Bremsweg dreimal messen', 1], ['Zeit für 20 Meter messen', 1], ['Verbesserungen umsetzen', 1.5]],
             2.5, 'muss', 'Lena und Tim');
-        plan(7, [['Vorlage einrichten', 0.5, 1], ['Einträge nach jeder Lektion', 2, 1], ['Fotos einfügen', 0.5, 1]],
-            2, 'muss', 'Tim', 3, 'Kurze Einträge gleich am Schluss der Lektion gingen am besten.');
-        plan(8, [['Gliederung festlegen', 0.5, 1], ['Einleitung schreiben', 1], ['Bauanleitung mit Fotos', 2], ['Messungen auswerten', 1.5], ['Rückblick schreiben', 1], ['Gegenlesen lassen', 0.5]],
+        plan(7, [['Vorlage einrichten', 0.5, 1], ['Einträge nach jeder Lektion', 2], ['Fotos einfügen', 0.5]],
+            2, 'muss', 'Tim');
+        plan(8, [['Gliederung festlegen', 0.5], ['Einleitung schreiben', 1], ['Bauanleitung mit Fotos', 2], ['Messungen auswerten', 1.5], ['Rückblick schreiben', 1], ['Gegenlesen lassen', 0.5]],
             4.5, 'muss', 'Lena');
         plan(9, [['Plakat gestalten', 2], ['Stichwortkarten schreiben', 1], ['Vortrag aufteilen', 0.5], ['Zweimal üben und Zeit stoppen', 1]],
             3, 'muss', 'Lena und Tim');
@@ -2067,10 +2092,10 @@
         const deadline = (id, taskId, dayIndex, title, reminder, notes = '') =>
             ({ id, taskId, date: dayIndexToDateString(dayIndex), title, reminder, notes });
         deadlines = [
-            deadline(1, 1, 11, 'Projektvertrag abgeben', 3),
-            deadline(2, 3, 70, 'Erste Testfahrt', 5, 'Helm mitnehmen'),
-            deadline(3, 4, 74, 'Bericht abgeben', 7),
-            deadline(4, 5, 80, 'Projektpräsentation', 7, 'Eltern sind eingeladen')
+            deadline(1, 1, 32, 'Projektvertrag abgeben', 3),
+            deadline(2, 3, 84, 'Erste Testfahrt', 5, 'Helm mitnehmen'),
+            deadline(3, 4, 88, 'Bericht abgeben', 7),
+            deadline(4, 5, 95, 'Projektpräsentation', 7, 'Eltern sind eingeladen')
         ];
         nextTaskId = tasks.length + 1;
         nextBlockId = blocks.length + 1;
@@ -2242,10 +2267,7 @@
     function renderFreeLabels(ranges) {
         const header = document.getElementById('weekHeader');
         const cells = [...header.querySelectorAll('.week-cell-header')];
-        const line = header.querySelector('.week-dates');
-        if (!line) return;
         const cellWidth = getCellSize();
-        const top = line.getBoundingClientRect().top - header.getBoundingClientRect().top;
         const totalWidth = cellWidth * cells.length;
         let previousRight = 0;
 
@@ -2258,28 +2280,15 @@
             const label = document.createElement('div');
             label.className = 'free-label';
             label.textContent = range.name;
-            label.style.top = `${top}px`;
             header.appendChild(label);
 
-            let labelWidth = width, labelLeft = left;
-            if (viewMode === 'weeks') {
-                // schmale Zeiträume: Balken wird so breit wie der Name, bleibt aber in der Fläche
-                labelWidth = Math.max(width, Math.ceil(label.getBoundingClientRect().width));
-                labelLeft = Math.max(previousRight, Math.min(totalWidth - labelWidth, left + (width - labelWidth) / 2));
-                labelWidth = Math.min(labelWidth, totalWidth - labelLeft);
-                previousRight = labelLeft + labelWidth + 2;
-            } else {
-                label.classList.add('wrap');
-            }
+            // schmale Zeiträume: Balken wird so breit wie der Name, bleibt aber in der Fläche
+            let labelWidth = Math.max(width, Math.ceil(label.getBoundingClientRect().width));
+            const labelLeft = Math.max(previousRight, Math.min(totalWidth - labelWidth, left + (width - labelWidth) / 2));
+            labelWidth = Math.min(labelWidth, totalWidth - labelLeft);
+            previousRight = labelLeft + labelWidth + 2;
             label.style.left = `${labelLeft}px`;
             label.style.width = `${labelWidth}px`;
-
-            // Jahr bzw. KW unter dem Balken ausblenden
-            cells.forEach((cell, i) => {
-                if ((i + 1) * cellWidth > labelLeft + 1 && i * cellWidth < labelLeft + labelWidth - 1) {
-                    cell.querySelector('.week-dates').style.visibility = 'hidden';
-                }
-            });
         });
     }
 
@@ -2300,14 +2309,14 @@
             if (viewMode === 'weeks') {
                 paintWeekCell(cell, i, ranges);
                 const label = getWeekDisplay(i);
-                cell.title = `${label.text}, ${label.year}`;
+                cell.title = weekOptionText(i);
                 labelHtml = `<span class="week-number">${label.main}</span>` +
                     (weekLabelMode.includes('-') ? `<span class="week-sub">${label.sub ? `(${label.sub})` : '&nbsp;'}</span>` : '') +
-                    `<span class="week-dates">${label.year}</span>`;
+                    `<span class="week-dates">${weekDates(i)}</span>`;
             } else {
                 paintDayCell(cell, i, ranges);
                 const label = dayIndexToLabel(dayViewOffset * DAYS_PER_WEEK + i);
-                labelHtml = `<span class="week-number">${label.day}</span><span class="week-dates">${label.week.main}${weekLabelMode.includes('-') ? `<br>${label.week.sub ? `(${label.week.sub})` : '&nbsp;'}` : ''}</span>`;
+                labelHtml = `<span class="week-number">${label.day}</span><span class="week-dates">${shortDate(dayViewOffset * DAYS_PER_WEEK + i)}</span>`;
             }
 
             const firstDay = viewMode === 'weeks' ? i * DAYS_PER_WEEK : dayViewOffset * DAYS_PER_WEEK + i;
@@ -2362,6 +2371,21 @@
             weekRows.appendChild(hint);
         }
 
+        // Tagesansicht: Wochennummer einmal pro Woche statt in jeder Spalte
+        if (viewMode === 'days') {
+            for (let week = 0; week < DAY_VIEW_WEEKS; week++) {
+                const label = document.createElement('div');
+                label.className = 'week-span';
+                label.style.left = `${(week / DAY_VIEW_WEEKS) * getCellSize() * totalCells}px`;
+                label.style.width = `${getCellSize() * DAYS_PER_WEEK}px`;
+                label.textContent = getWeekDisplay(dayViewOffset + week).text;
+                weekHeader.appendChild(label);
+            }
+        }
+
+        const years = [0, WEEKS_COUNT * DAYS_PER_WEEK - 1].map(day => dayIndexToDateString(day).slice(0, 4));
+        document.getElementById('planYears').textContent = years[0] === years[1] ? years[0] : years.join('/');
+
         renderFreeLabels(ranges);
         renderToday();
     }
@@ -2391,11 +2415,15 @@
         scrollToToday();
     }
 
-    /** Holt die aktuelle Woche ins Bild, wenn sie seitlich ausserhalb liegt. */
+    /** Wochenansicht: aktuelle Woche ganz links. Tagesansicht: heute ins Bild holen, wenn es ausserhalb liegt. */
     function scrollToToday() {
         const today = todayIndex();
         if (today === null || !getVisibleRange(today, today).isVisible) return;
         const scroller = document.getElementById('weekGridScroll');
+        if (viewMode === 'weeks') {
+            scroller.scrollLeft = dayIndexToX(today - today % DAYS_PER_WEEK, getCellSize());
+            return;
+        }
         const x = dayIndexToX(today, getCellSize());
         if (x > scroller.scrollLeft + scroller.clientWidth - getCellSize() || x < scroller.scrollLeft) {
             scroller.scrollLeft = x - scroller.clientWidth / 3;
@@ -2449,11 +2477,15 @@
             el.className = 'block';
             el.dataset.blockId = block.id;
             el.style.setProperty('--c', block.color);
+            el.title = `${block.title}: ${formatDate(dayIndexToDateString(block.startDayIndex))} bis ${formatDate(dayIndexToDateString(block.endDayIndex))}`;
 
+            // schmale Balken zeigen nur den Titel
+            const geo = getBlockGeometry(range.visibleStartDay, range.visibleEndDay, taskIndex, cellWidth);
             if (range.clippedLeft) el.classList.add('clipped-left');
             if (range.clippedRight) el.classList.add('clipped-right');
             if (overlapping.has(block.id)) el.classList.add('overlapping');
             if (block.done) el.classList.add('done');
+            el.classList.toggle('narrow', geo.width < 80);
 
             // spätere Blöcke liegen oben; Hover/Selected überschreiben das per CSS
             el.style.zIndex = 20 + index;
@@ -2461,10 +2493,9 @@
             el.innerHTML = `
                 <span class="block-clip-indicator left"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></span>
                 <span class="block-content">${escapeHtml(block.title)}${block.milestone ? ' <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>' : ''}</span>
-                ${blockProgress(block)}
+                ${geo.width < 80 ? '' : blockProgress(block)}
                 <span class="block-clip-indicator right"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></span>`;
 
-            const geo = getBlockGeometry(range.visibleStartDay, range.visibleEndDay, taskIndex, cellWidth);
             el.style.left = `${geo.left}px`;
             el.style.width = `${geo.width}px`;
             el.style.top = `${geo.top}px`;
@@ -2608,7 +2639,7 @@
     }
 
     function pointToTaskIndex(y) {
-        const index = Math.floor((y - ROW_HEIGHT) / ROW_HEIGHT);
+        const index = Math.floor((y - HEADER_HEIGHT) / ROW_HEIGHT);
         return (index >= 0 && index < tasks.length) ? index : -1;
     }
 
@@ -2742,7 +2773,7 @@
         if (Math.hypot(g.x - g.startX, g.y - g.startY) > TOUCH_SLOP) {
             const left = scroller.scrollLeft, top = scroller.scrollTop;
             scroller.scrollLeft += speed(g.x, rect.left, rect.right);
-            if (g.type !== 'resize') scroller.scrollTop += speed(g.y, rect.top + ROW_HEIGHT, rect.bottom);
+            if (g.type !== 'resize') scroller.scrollTop += speed(g.y, rect.top + HEADER_HEIGHT, rect.bottom);
             if (scroller.scrollLeft !== left || scroller.scrollTop !== top) updateGesture();
         }
         g.frame = requestAnimationFrame(autoScroll);
@@ -2980,8 +3011,7 @@
         select.innerHTML = '';
         const count = Math.max(WEEKS_COUNT, selectedWeek + 1);
         for (let i = Math.min(0, selectedWeek); i < count; i++) {
-            const label = getWeekDisplay(i);
-            select.add(new Option(label.text.includes('(') ? `${label.text}, ${label.year}` : `${label.text} (${label.year})`, i, false, i === selectedWeek));
+            select.add(new Option(weekOptionText(i), i, false, i === selectedWeek));
         }
     }
 
@@ -3344,6 +3374,7 @@
 
         saveToLocalStorage();
         render();
+        jumpToToday();
         closeModal('settingsModal');
     }
 
