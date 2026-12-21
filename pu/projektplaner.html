@@ -410,6 +410,8 @@
             opacity: 0.75;
         }
 
+        body.day-mode .in-weeks, body:not(.day-mode) .in-days { display: none; }
+
         .block.narrow { padding-left: 14px; padding-right: 2px; }
 
         .block-content {
@@ -1124,8 +1126,8 @@
                 <h1><button id="planTitleBtn" title="Titel und Namen ändern"><span id="planTitleText">Projektplaner</span><span id="planAuthorsText"></span></button></h1>
                 <span class="holiday-info">
                     <span class="holiday-info-box"></span>
-                    <span class="for-mouse">Ferien: Rechtsklick auf Woche oder Tag</span>
-                    <span class="for-touch">Ferien: lange auf Woche oder Tag drücken</span>
+                    <span class="for-mouse">Freie Tage: Rechtsklick oben auf <span class="in-weeks">eine Woche</span><span class="in-days">einen Tag</span></span>
+                    <span class="for-touch">Freie Tage: oben lange auf <span class="in-weeks">eine Woche</span><span class="in-days">einen Tag</span> drücken</span>
                 </span>
             </div>
             <div class="toolbar-buttons">
@@ -1481,7 +1483,7 @@
             <form id="holidayForm">
                 <div class="form-group">
                     <label for="holidayName">Name (freiwillig)</label>
-                    <input type="text" id="holidayName" list="holidaySuggestions" maxlength="40" placeholder="z.B. Sportferien" autocomplete="off">
+                    <input type="text" id="holidayName" list="holidaySuggestions" maxlength="40" placeholder="z.B. Sportferien oder Auffahrt" autocomplete="off">
                     <datalist id="holidaySuggestions"><option value="Herbstferien"><option value="Weihnachtsferien"><option value="Sportferien"><option value="Frühlingsferien"><option value="Pfingstferien"><option value="Sommerferien"><option value="Neujahr"><option value="Berchtoldstag"><option value="Karfreitag"><option value="Ostermontag"><option value="Tag der Arbeit"><option value="Auffahrt"><option value="Pfingstmontag"><option value="Bundesfeier"><option value="Weihnachten"><option value="Stephanstag"><option value="Schulfrei"><option value="Weiterbildung"></datalist>
                 </div>
                 <div class="date-pair">
@@ -1538,8 +1540,8 @@
                     <small>Nummer der ersten Woche im Plan, die keine Ferienwoche ist. Wochen, in denen Montag bis Freitag frei ist, werden nicht mitgezählt. Nach Ferien mit dem Namen «Sommerferien» beginnt es wieder bei SW 1.</small>
                 </div>
                 <div class="form-group">
-                    <label>Ferien / Feiertage markieren</label>
-                    <small>Rechtsklick auf eine Wochenspalte oder einen Tag öffnet ein Fenster mit Name, Von und Bis (Finger: lange drücken)</small>
+                    <label>Freie Tage eintragen</label>
+                    <small>Ferien, Feiertage und andere freie Tage: im Plan oben mit Rechtsklick auf eine Woche oder einen Tag, mit dem Finger lange drücken.</small>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn" id="cancelSettingsBtn">Abbrechen</button>
@@ -1560,7 +1562,7 @@
             <li><span class="shortcut">Doppelklick</span> auf Bereich: Umbenennen</li>
             <li><span class="shortcut">Ziehen</span> Aufgabe verschieben</li>
             <li><span class="shortcut">Rand ziehen</span> Dauer ändern</li>
-            <li><span class="shortcut">Rechtsklick</span> auf Woche/Tag: Ferien/Feiertag markieren und benennen</li>
+            <li><span class="shortcut">Rechtsklick</span> oben auf eine Woche oder einen Tag: Ferien, Feiertag oder anderen freien Tag eintragen</li>
             <li><span class="shortcut">Shift+Klick</span> Mehrere Aufgaben auswählen</li>
             <li><span class="shortcut">Ctrl+S</span> Speichern, <span class="shortcut">Ctrl+O</span> Öffnen</li>
             <li><span class="shortcut">Ctrl+Z</span> Rückgängig, <span class="shortcut">Ctrl+Y</span> Wiederholen</li>
@@ -1574,7 +1576,7 @@
             <li><span class="shortcut">Mehrere auswählen</span> danach weitere Aufgaben antippen, dann zusammen verschieben oder löschen</li>
             <li><span class="shortcut">Griffe ziehen</span> Dauer der ausgewählten Aufgabe ändern</li>
             <li><span class="shortcut">Lange drücken</span> auf freie Stelle: Aufgabe oder Deadline einfügen</li>
-            <li><span class="shortcut">Lange drücken</span> auf Woche/Tag: Ferien/Feiertag</li>
+            <li><span class="shortcut">Lange drücken</span> oben auf eine Woche oder einen Tag: Ferien, Feiertag oder anderen freien Tag eintragen</li>
         </ul>
         <p style="margin-top: 12px; font-size: 12px; color: var(--secondary-color);">
             Überlappende Aufgaben werden transparent dargestellt. Die Aufgabe unter dem Mauszeiger wird deckend und kommt nach vorne.
@@ -2958,7 +2960,7 @@
         const name = document.getElementById('holidayName');
         const start = document.getElementById('holidayStart');
         const end = document.getElementById('holidayEnd');
-        document.getElementById('holidayModalTitle').textContent = existing ? 'Freie Zeit bearbeiten' : 'Neue freie Zeit';
+        document.getElementById('holidayModalTitle').textContent = existing ? 'Freie Tage bearbeiten' : 'Freie Tage eintragen';
         document.getElementById('holidayDelete').style.display = existing ? '' : 'none';
         name.value = existing ? existing.name : '';
         start.value = existing ? existing.start : dayIndexToDateString(viewMode === 'weeks' ? weekStart : day);
