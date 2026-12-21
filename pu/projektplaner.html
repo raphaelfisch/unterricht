@@ -718,9 +718,9 @@
         .strip-week { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--board); border-left: 1px solid var(--board-deep); font-size: 13px; font-weight: 600; white-space: nowrap; color: #d9ebe6; }
         .strip-week.holiday { background: #fde047; color: var(--text-color); }
         .strip-week span { position: relative; z-index: 1; }
-        .strip-week.today span { padding: 1px 4px; border-radius: 4px; background: var(--mint); color: var(--board-deep); }
+        .strip-week.today span { padding: 1px 4px; border-radius: 4px; background: var(--today); color: var(--board-deep); }
         .week-strip.tight .today span { padding: 1px 0; border-radius: 3px; }
-        .strip-window { position: absolute; z-index: 2; top: 0; bottom: 0; min-width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 1px var(--board-deep), 0 0 0 4px white; cursor: grab; }
+        .strip-window { position: absolute; z-index: 2; top: 0; bottom: 0; min-width: 6px; border-radius: 3px; box-shadow: 0 0 0 1px var(--board-deep), 0 0 0 4px white; cursor: grab; }
         .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
         /* ========== LOOK: Stecktafel ==========
@@ -889,10 +889,11 @@
         .help-panel .shortcut { font-family: inherit; font-weight: 600; font-size: 13px; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-        /* Heute: Woche oder Tag im Kopf dunkel hinterlegt, dazu ein Band im Plan */
-        .week-cell-header.today .week-number { width: fit-content; margin: 0 auto; padding: 0 6px; border-radius: 4px; background: var(--board); color: white; }
-        .today-band { position: absolute; top: 0; z-index: 10; background: rgba(23, 71, 79, .32); pointer-events: none; }
-        body.day-mode .today-band { background: rgba(23, 71, 79, .14); }
+        /* Heute: überall dasselbe Grün, im Kopf, als Band im Plan und in der Wochenleiste */
+        :root { --today: #3ddc97; }
+        .week-cell-header.today .week-number { width: fit-content; margin: 0 auto; padding: 0 6px; border-radius: 4px; background: var(--today); color: var(--board-deep); }
+        .today-band { position: absolute; top: 0; z-index: 10; background: var(--today); opacity: .75; pointer-events: none; }
+        body.day-mode .today-band { opacity: .3; }
 
         .free-label {
             position: absolute;
