@@ -696,49 +696,32 @@
             display: none;
         }
 
-        /* Day View Navigation in Toolbar */
-        .day-nav-toolbar {
+        /* Tagesansicht: Wochenleiste fest am unteren Rand */
+        .day-nav {
             display: none;
             align-items: center;
-            gap: 8px;
-            padding: 4px 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            background: white;
+            gap: 6px;
             flex-shrink: 0;
+            padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+            background: var(--board-deep);
+            color: white;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
-
-        body.day-mode .day-nav-toolbar {
-            display: flex;
-        }
-
-        .day-nav-toolbar button {
-            padding: 4px 10px;
-            border: 1px solid var(--border-color);
-            background: white;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
-        }
-
-        .day-nav-toolbar button:hover:not(:disabled) {
-            background: var(--hover-color);
-            border-color: var(--primary-color);
-        }
-
-        .day-nav-toolbar button:disabled {
-            opacity: 0.3;
-            cursor: not-allowed;
-        }
-
-        .day-nav-toolbar span {
-            font-size: 13px;
-            font-weight: 600;
-            min-width: 100px;
-            text-align: center;
-            color: var(--text-color);
-        }
+        body.day-mode .day-nav { display: flex; }
+        .day-nav button { min-width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: white; font-size: 17px; cursor: pointer; }
+        .day-nav button:hover:not(:disabled) { background: var(--board-line); }
+        .day-nav button:disabled { opacity: .3; cursor: default; }
+        .week-strip { position: relative; display: flex; flex: 1; min-width: 0; height: 40px; border-radius: 6px; cursor: pointer; touch-action: none; }
+        .week-strip > * { pointer-events: none; }
+        .strip-week { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--board); border-left: 1px solid var(--board-deep); font-size: 13px; font-weight: 600; white-space: nowrap; color: #d9ebe6; }
+        .strip-week.holiday { background: #fde047; color: var(--text-color); }
+        .strip-week span { position: relative; z-index: 2; }
+        .strip-week.today span { padding: 1px 4px; border-radius: 4px; background: var(--mint); color: var(--board-deep); }
+        .week-strip.tight .today span { padding: 1px 0; border-radius: 3px; }
+        .strip-window { position: absolute; z-index: 1; top: 0; bottom: 0; min-width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 1px var(--board-deep), 0 0 0 4px white; cursor: grab; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
         /* ========== LOOK: Stecktafel ==========
            Dunkler Tafelrahmen, helle Fläche, Blöcke als Steckkarten mit
@@ -836,10 +819,6 @@
         .week-cell-header .week-dates { margin-top: 1px; font-size: 12px; line-height: 1.15; white-space: nowrap; color: var(--text-color); }
         .week-span { position: absolute; top: 41px; z-index: 1; font-size: 12px; line-height: 14px; text-align: center; color: #38545a; pointer-events: none; }
         #planYears { display: block; font-size: 13px; font-weight: 400; color: #cfe3de; }
-        .day-nav-toolbar { background: var(--board-deep); border: 0; padding: 3px 6px; border-radius: 8px; }
-        .day-nav-toolbar span { color: #fff; }
-        .day-nav-toolbar button { background: transparent; border: 0; color: #fff; }
-        .day-nav-toolbar button:hover:not(:disabled) { background: var(--board-line); }
 
         .task-column { background: var(--board); border-right: 0; color: #fff; }
         .task-column-header { background: var(--board-deep); border-bottom: 0; padding: 0 20px; font-size: 15px; }
@@ -1025,8 +1004,7 @@
         .holiday-info .for-touch, body.touch .holiday-info .for-mouse { display: none; }
         body.touch .holiday-info .for-touch { display: inline; }
 
-        body.touch .btn, body.touch .main-menu button, body.touch .day-nav-toolbar button { min-height: 44px; }
-        body.touch .day-nav-toolbar button { min-width: 44px; }
+        body.touch .btn, body.touch .main-menu button { min-height: 44px; }
         body.touch .color-option { width: 44px; height: 44px; }
         body.touch .task-row .task-actions { display: none; }
         body.touch .column-resize-handle { width: 28px; }
@@ -1079,6 +1057,7 @@
             z-index: 550;
         }
         .selection-bar.active { display: flex; }
+        body.day-mode .selection-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
         #selectionInfo { padding: 0 10px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
         .selection-bar .btn { background: transparent; border-color: transparent; color: white; padding: 8px 12px; }
         .selection-bar .btn.active, .selection-bar #selectionEdit { background: var(--mint); color: var(--board-deep); }
@@ -1105,7 +1084,7 @@
             .view-toggle .btn { min-width: 0; padding: 6px 7px; }
             .view-toggle .long { display: none; }
             .create-group .btn { padding: 8px 7px; }
-            .day-nav-toolbar { order: 3; width: 100%; justify-content: space-between; }
+            .day-nav { gap: 2px; padding-left: 4px; padding-right: 4px; }
             .reminder-bar { padding: 6px 10px; }
             .task-row, .task-column-header, .add-task { padding-left: 10px; }
             .modal { width: calc(100% - 16px); padding: 18px 16px; }
@@ -1152,11 +1131,6 @@
                     <button class="btn active" id="weekViewBtn">Wochen</button>
                     <button class="btn" id="dayViewBtn">Tage</button>
                     <button class="btn" id="wholePlanBtn" title="Ganzer Plan auf einen Blick" aria-label="Ganzer Plan"><span class="long">Ganzer </span>Plan</button>
-                </div>
-                <div class="day-nav-toolbar">
-                    <button id="dayNavPrev" aria-label="Eine Woche zurück"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
-                    <span id="dayNavInfo">KW 1-3</span>
-                    <button id="dayNavNext" aria-label="Eine Woche weiter"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
                 </div>
                 <button id="saveStatus"></button>
                 <div class="history-group">
@@ -1225,6 +1199,13 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="day-nav">
+            <button id="dayNavPrev" aria-label="Eine Woche zurück"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <div class="week-strip" id="weekStrip" role="slider" tabindex="0" aria-label="Angezeigte Wochen"></div>
+            <button id="dayNavNext" aria-label="Eine Woche weiter"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+            <span class="visually-hidden" id="dayNavInfo"></span>
         </div>
     </div>
 
@@ -3562,23 +3543,121 @@
         scrollToToday();
     }
 
-    function navigateDayView(direction) {
-        const maxOffset = Math.max(0, WEEKS_COUNT - DAY_VIEW_WEEKS);
-        dayViewOffset = Math.max(0, Math.min(maxOffset, dayViewOffset + direction));
-        saveToLocalStorage();
-        render();
+    /** Erster sichtbarer Tag und Anzahl sichtbarer Tage. Auf dem Handy ist nur ein Teil der drei Wochen im Bild. */
+    function visibleDays() {
+        const scroller = document.getElementById('weekGridScroll');
+        const cellWidth = getCellSize();
+        const count = Math.min(DAY_VIEW_CELLS, scroller.clientWidth / cellWidth);
+        return { first: dayViewOffset * DAYS_PER_WEEK + scroller.scrollLeft / cellWidth, count };
     }
 
+    /** Tagesansicht so verschieben, dass sie bei diesem Tag beginnt (soweit der Plan reicht). */
+    function showDaysFrom(day) {
+        const { count } = visibleDays();
+        const first = Math.max(0, Math.min(WEEKS_COUNT * DAYS_PER_WEEK - count, day));
+        // Haben alle drei Wochen Platz, rastet die Ansicht auf ganzen Wochen ein
+        const week = DAY_VIEW_CELLS - count < DAYS_PER_WEEK ? Math.round(first / DAYS_PER_WEEK) : Math.floor(first / DAYS_PER_WEEK + 0.001);
+        const offset = Math.max(0, Math.min(WEEKS_COUNT - DAY_VIEW_WEEKS, week));
+        if (offset !== dayViewOffset) {
+            dayViewOffset = offset;
+            render();
+        }
+        document.getElementById('weekGridScroll').scrollLeft = (first - offset * DAYS_PER_WEEK) * getCellSize();
+        updateStripWindow();
+    }
+
+    function navigateDayView(direction) {
+        showDaysFrom(visibleDays().first + direction * DAYS_PER_WEEK);
+        writeStorage();
+    }
+
+    /** Leiste mit allen Wochen des Plans, unten in der Tagesansicht. */
     function updateDayNavigation() {
-        const info = document.getElementById('dayNavInfo');
+        if (viewMode !== 'days') return;
+        const strip = document.getElementById('weekStrip');
+        const ranges = getFreeRanges();
+        const cellWidth = strip.clientWidth / WEEKS_COUNT;
+        const today = todayIndex();
+        const currentWeek = today === null ? null : Math.floor(today / DAYS_PER_WEEK);
+        const step = Math.ceil(17 / cellWidth);
+        strip.classList.toggle('tight', cellWidth < 50);
+        strip.innerHTML = '';
+        for (let i = 0; i < WEEKS_COUNT; i++) {
+            const cell = document.createElement('div');
+            const isHoliday = [0, 1, 2, 3, 4].every(day => findFree(ranges, i * DAYS_PER_WEEK + day));
+            cell.className = `strip-week${isHoliday ? ' holiday' : ''}${i === currentWeek ? ' today' : ''}`;
+            const { main } = getWeekDisplay(i);
+            const shown = i === currentWeek || (i % step === 0 && (currentWeek === null || Math.abs(i - currentWeek) >= step));
+            const text = cellWidth >= 50 ? main : main.replace(/^\D+/, '') || (i === currentWeek ? weekIndexToLabel(i).week.replace(/^\D+/, '') : '');
+            cell.innerHTML = shown && text ? `<span>${text}</span>` : '';
+            strip.appendChild(cell);
+        }
+        const marker = document.createElement('div');
+        marker.className = 'strip-window';
+        marker.id = 'stripWindow';
+        strip.appendChild(marker);
+
         // Ferienwochen haben keine SW-Nummer, dort hilft die KW weiter
         const shortLabel = index => {
             const { main } = getWeekDisplay(index);
             return main === 'Ferien' ? weekIndexToLabel(index).week : main;
         };
-        info.textContent = `${shortLabel(dayViewOffset)} - ${shortLabel(dayViewOffset + 2)}`;
-        document.getElementById('dayNavPrev').disabled = dayViewOffset === 0;
-        document.getElementById('dayNavNext').disabled = dayViewOffset + DAY_VIEW_WEEKS >= WEEKS_COUNT;
+        document.getElementById('dayNavInfo').textContent = `${shortLabel(dayViewOffset)} - ${shortLabel(dayViewOffset + 2)}`;
+        strip.setAttribute('aria-valuemin', 1);
+        strip.setAttribute('aria-valuemax', WEEKS_COUNT);
+        updateStripWindow();
+    }
+
+    /** Rahmen auf der Leiste: genau der Teil des Plans, der gerade zu sehen ist. */
+    function updateStripWindow() {
+        const marker = document.getElementById('stripWindow');
+        if (!marker || viewMode !== 'days') return;
+        const { first, count } = visibleDays();
+        const total = WEEKS_COUNT * DAYS_PER_WEEK;
+        marker.style.left = `${first / total * 100}%`;
+        marker.style.width = `${count / total * 100}%`;
+        const week = Math.min(WEEKS_COUNT - 1, Math.floor(first / DAYS_PER_WEEK + 0.001));
+        const strip = document.getElementById('weekStrip');
+        strip.setAttribute('aria-valuenow', week + 1);
+        strip.setAttribute('aria-valuetext', `ab ${weekOptionText(week)}`);
+        document.getElementById('dayNavPrev').disabled = first < 0.1;
+        document.getElementById('dayNavNext').disabled = first + count > total - 0.1;
+    }
+
+    function initWeekStrip() {
+        const strip = document.getElementById('weekStrip');
+        let drag = null;
+        const dayAt = clientX => {
+            const rect = strip.getBoundingClientRect();
+            return (clientX - rect.left) / rect.width * WEEKS_COUNT * DAYS_PER_WEEK;
+        };
+        strip.addEventListener('pointerdown', e => {
+            if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            const day = dayAt(e.clientX);
+            const { first, count } = visibleDays();
+            const inside = day >= first && day <= first + count;
+            // neben dem Rahmen: Rahmen kommt mit der Mitte unter den Finger, von dort lässt er sich ziehen
+            drag = { id: e.pointerId, grip: inside ? day - first : count / 2 };
+            strip.setPointerCapture(e.pointerId);
+            if (!inside) showDaysFrom(day - drag.grip);
+        });
+        strip.addEventListener('pointermove', e => {
+            if (drag && e.pointerId === drag.id) showDaysFrom(dayAt(e.clientX) - drag.grip);
+        });
+        const end = e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            drag = null;
+            writeStorage();
+        };
+        strip.addEventListener('pointerup', end);
+        strip.addEventListener('pointercancel', end);
+        strip.addEventListener('keydown', e => {
+            const step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -DAY_VIEW_WEEKS, PageDown: DAY_VIEW_WEEKS, Home: -WEEKS_COUNT, End: WEEKS_COUNT }[e.key];
+            if (!step) return;
+            e.preventDefault();
+            navigateDayView(step);
+        });
+        document.getElementById('weekGridScroll').addEventListener('scroll', updateStripWindow);
     }
 
     // ========== PLANDATEI: AUTOMATISCH SPEICHERN ==========
@@ -4132,6 +4211,7 @@
         initColumnResize();
         initGestures();
         initZoom();
+        initWeekStrip();
     }
 
     // Für die inline onclick-Handler in der Task-Liste
