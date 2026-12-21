@@ -35,6 +35,11 @@ Interaktive Web-Tools für den Unterricht.
 | `bundesratswahl-druckvorlagen.pdf` | Druckvorlagen zur Simulation (Rollenkarten, Steckbriefe, Wahlzettel) |
 | `bundesratswahl-plakate.pdf` | Wahlplakate der vier erfundenen Kandidierenden (A4) |
 
+### Projektunterricht (`pu/`)
+| Tool | Beschreibung |
+|------|-------------|
+| `projektplaner.html` | Projekte planen: Bereiche, Aufgaben und Deadlines auf einem Zeitplan mit Schulwochen und Ferien, Planung nach der ALPEN-Methode. Pläne bleiben im Browser oder in einer eigenen `.projektplan`-Datei |
+
 ## Verwendung
 
 Die Tools laufen direkt im Browser, ohne Installation oder Backend.  

@@ -15,7 +15,7 @@ input[type=search]:focus{border-color:#2d5a8e}
 header{max-width:1500px;margin:0 auto;padding:1.2rem clamp(1rem,3vw,2.5rem) 0}
 .row1{display:flex;align-items:center;gap:1rem;margin-bottom:.8rem;flex-wrap:wrap}
 .row1 h1{font-size:1.1rem;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-right:auto}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
 .tab{font:inherit;text-align:left;border:0;border-radius:14px 14px 0 0;padding:1rem 1.2rem;cursor:pointer;background:#e9e7e1;color:var(--muted);display:flex;align-items:center;gap:.8rem;min-height:64px}
 .tab .k{display:grid;place-items:center;width:2.4em;height:2.4em;border-radius:10px;background:#d6d3cb;color:#fff;font-weight:700;font-size:.85rem;flex:none}
 .tab b{font-size:1.1rem;line-height:1.2}
@@ -116,7 +116,10 @@ const FAECHER = [
   { name:'Politik', tools:[
    ['Bundesratswahl verstehen','Lernpfad und Klassensimulation','rzg/bundesratswahl.html'],
    ['Druckvorlagen','Rollenkarten, Steckbriefe, Wahlzettel (PDF)','rzg/bundesratswahl-druckvorlagen.pdf'],
-   ['Wahlplakate','Plakate der Kandidierenden (PDF)','rzg/bundesratswahl-plakate.pdf']]}]}
+   ['Wahlplakate','Plakate der Kandidierenden (PDF)','rzg/bundesratswahl-plakate.pdf']]}]},
+ { id:'pu', name:'Projektunterricht', kurz:'PU', farbe:'#17474f', hell:'#e6f0ec', themen:[
+  { name:'Projekte planen', tools:[
+   ['Projektplaner','Zeitplan mit Aufgaben, Deadlines und der ALPEN-Methode','pu/projektplaner.html']]}]}
 ];
 const ALLE = [];
 FAECHER.forEach(f => f.themen.forEach(t => t.tools.forEach(x => ALLE.push({fach:f, thema:t.name, name:x[0], txt:x[1], url:x[2]}))));
@@ -125,7 +128,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 const tabs=document.getElementById('tabs'), panel=document.getElementById('panel');
 const n=f=>f.themen.reduce((a,t)=>a+t.tools.length,0);
 let cur='mathe';
-tabs.innerHTML=FAECHER.map(f=>`<button class="tab" data-f="${f.id}" style="--c:${f.farbe}"><span class="k">${f.kurz}</span><span class="tx"><b class="lang">${f.name}</b><b class="kurz">${f.kurz==='M'?'Mathe':f.kurz}</b><small>${n(f)} Tools</small></span></button>`).join('');
+tabs.innerHTML=FAECHER.map(f=>`<button class="tab" data-f="${f.id}" style="--c:${f.farbe}"><span class="k">${f.kurz}</span><span class="tx"><b class="lang">${f.name}</b><b class="kurz">${f.kurz==='M'?'Mathe':f.kurz}</b><small>${n(f)} ${n(f)===1?'Tool':'Tools'}</small></span></button>`).join('');
 const card=(x,f,tag)=>`<a class="card" href="${x[2]}" style="--c:${f.farbe};--h:${f.hell}">${tag?`<i>${f.kurz}</i>`:''}<b>${esc(x[0])}</b><span>${esc(x[1])}</span></a>`;
 function draw(){
   const f=FAECHER.find(x=>x.id===cur)||FAECHER[0];

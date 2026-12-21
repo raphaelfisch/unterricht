@@ -1,0 +1,3784 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projektplaner</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --bg-color: #f8fafc;
+            --border-color: #e2e8f0;
+            --text-color: #1e293b;
+            --hover-color: #f1f5f9;
+            --header-height: 60px;
+            --task-width: 180px;
+            --row-height: 60px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+        }
+
+        body.dragging,
+        body.dragging *,
+        body.dragging *:hover {
+            cursor: grabbing !important;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: white;
+            border-bottom: 2px solid var(--border-color);
+            padding: 12px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .toolbar h1 {
+            font-size: 20px;
+            color: var(--primary-color);
+            text-align: center;
+            margin: 0;
+        }
+
+        .toolbar-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 4px 0;
+            flex-wrap: nowrap;
+        }
+
+        .toolbar-buttons::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .toolbar-buttons::-webkit-scrollbar-track {
+            background: var(--bg-color);
+            border-radius: 3px;
+        }
+
+        .toolbar-buttons::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .toolbar-buttons::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-color);
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .view-toggle .btn {
+            min-width: 80px;
+        }
+
+        .holiday-info {
+            font-size: 13px;
+            color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .holiday-info-box {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: #fef08a;
+            border: 1px solid #f59e0b;
+            border-radius: 3px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: var(--hover-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn.active,
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background: var(--board-line);
+        }
+
+        /* Board Container */
+        .board-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Task Column (fixed left) */
+        .task-column {
+            width: var(--task-width);
+            background: white;
+            border-right: 2px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+        }
+
+        .task-column-header {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 600;
+            background: var(--hover-color);
+            position: relative;
+        }
+
+        .column-resize-handle {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            cursor: col-resize;
+            background: transparent;
+            z-index: 100;
+        }
+
+        .column-resize-handle:hover {
+            background: var(--primary-color);
+            opacity: 0.3;
+        }
+
+        .column-resize-handle:active {
+            background: var(--primary-color);
+            opacity: 0.5;
+        }
+
+        .task-list-wrapper {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .task-list {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .task-row {
+            height: var(--row-height);
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .task-row:hover {
+            background: var(--hover-color);
+        }
+
+        .task-name {
+            font-weight: 500;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .task-row:hover .task-actions {
+            opacity: 1;
+        }
+
+        .task-action-btn {
+            cursor: pointer;
+            padding: 4px 6px;
+            font-size: 16px;
+            user-select: none;
+            border-radius: 4px;
+            transition: background 0.2s;
+            color: #3b82f6;
+        }
+
+        .task-action-btn:hover {
+            background: rgba(0,0,0,0.1);
+        }
+
+        .task-action-btn.task-delete {
+            color: #ef4444;
+        }
+
+        /* Week Grid (scrollable) */
+        .week-grid-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .week-grid-scroll {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+        }
+
+        .week-grid {
+            position: relative;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            width: 100%;
+            height: 100%;
+        }
+
+        .week-header {
+            height: var(--header-height);
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            position: sticky;
+            top: 0;
+            background: white;
+            border-bottom: 2px solid var(--border-color);
+            z-index: 40;
+            align-items: center;
+        }
+
+        .week-cell-header {
+            min-width: 80px;
+            border-right: 1px solid var(--border-color);
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--hover-color);
+            position: relative;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .week-cell-header .cell-label {
+            position: relative;
+            z-index: 1;
+        }
+
+        .week-cell-header .week-number {
+            display: block;
+            font-size: 16px;
+            color: var(--primary-color);
+            white-space: nowrap;
+        }
+
+        .week-cell-header .week-dates {
+            display: block;
+            font-size: 11px;
+            color: var(--secondary-color);
+            margin-top: 2px;
+        }
+
+        .week-rows {
+            position: relative;
+        }
+
+        .week-row {
+            height: var(--row-height);
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .week-cell {
+            min-width: 80px;
+            border-right: 1px solid var(--border-color);
+            position: relative;
+            cursor: pointer;
+        }
+
+        /* Day view cells are narrower */
+        body.day-mode .week-cell,
+        body.day-mode .week-cell-header {
+            min-width: 40px;
+        }
+
+        .week-cell:hover {
+            background: var(--hover-color);
+        }
+
+        .week-cell.holiday,
+        .week-cell-header.holiday {
+            background: #fef08a !important;
+        }
+
+        .week-cell.holiday.weekend,
+        .week-cell-header.holiday.weekend {
+            background: #fde047 !important;
+        }
+
+        .week-cell.weekend {
+            background: #f1f5f9 !important;
+        }
+
+        .week-cell-header.weekend {
+            background: #e2e8f0 !important;
+            color: var(--secondary-color);
+        }
+
+        .week-separator {
+            border-right: 3px solid var(--primary-color) !important;
+        }
+
+        /* Blocks */
+        .block {
+            position: absolute;
+            height: 40px;
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: grab;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: box-shadow 0.2s, opacity 0.2s;
+            overflow: hidden;
+        }
+
+        .block:active {
+            cursor: grabbing;
+        }
+
+        /* Überlappende Blöcke: durchscheinend, damit beide sichtbar bleiben */
+        .block.overlapping {
+            opacity: 0.75;
+        }
+
+        .block-content {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .block-clip-indicator {
+            display: none;
+            font-size: 10px;
+            margin: 0 2px;
+            opacity: 0.8;
+        }
+
+        .block.clipped-right .block-clip-indicator.right,
+        .block.clipped-left .block-clip-indicator.left {
+            display: inline;
+        }
+
+        .block:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            opacity: 1 !important;
+            z-index: 100 !important;
+        }
+
+        .block.selected {
+            outline: 3px solid #1e293b;
+            outline-offset: 2px;
+            opacity: 1 !important;
+            z-index: 90 !important;
+        }
+
+        /* muss nach :hover/.selected stehen, damit Drag-Transparenz gewinnt */
+        .block.dragging {
+            opacity: 0.3 !important;
+            z-index: 1000 !important;
+            cursor: grabbing !important;
+        }
+
+        .block-resize-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            cursor: ew-resize;
+            z-index: 10;
+        }
+
+        .block-resize-handle.left { left: 0; }
+        .block-resize-handle.right { right: 0; }
+
+        .block-resize-handle:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Deadline Marker */
+        .deadline-marker {
+            position: absolute;
+            height: 50px;
+            background: #ef4444;
+            z-index: 500;
+            cursor: grab;
+            transition: background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 4px rgba(239, 68, 68, 0.5);
+            border-radius: 2px;
+        }
+
+        body.day-mode .deadline-marker {
+            width: 10px;
+            border-radius: 4px;
+        }
+
+        .deadline-marker:active {
+            cursor: grabbing;
+        }
+
+        .deadline-marker:hover {
+            background: #dc2626;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+        }
+
+        .deadline-tooltip {
+            display: none;
+            position: absolute;
+            bottom: -45px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .deadline-tooltip::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-bottom: 4px solid rgba(0, 0, 0, 0.9);
+        }
+
+        .deadline-marker:hover .deadline-tooltip {
+            display: block;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group small {
+            color: var(--secondary-color);
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: var(--text-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            border-color: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        /* Help Panel */
+        .help-panel {
+            display: none;
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 350px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            z-index: 500;
+        }
+
+        .help-panel.active {
+            display: block;
+        }
+
+        .help-panel h3 {
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .help-panel ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .help-panel li {
+            padding: 6px 0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .help-panel .shortcut {
+            display: inline-block;
+            background: var(--hover-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-right: 6px;
+        }
+
+        #importFileInput {
+            display: none;
+        }
+
+        /* Day View Navigation in Toolbar */
+        .day-nav-toolbar {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: white;
+            flex-shrink: 0;
+        }
+
+        body.day-mode .day-nav-toolbar {
+            display: flex;
+        }
+
+        .day-nav-toolbar button {
+            padding: 4px 10px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .day-nav-toolbar button:hover:not(:disabled) {
+            background: var(--hover-color);
+            border-color: var(--primary-color);
+        }
+
+        .day-nav-toolbar button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .day-nav-toolbar span {
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 100px;
+            text-align: center;
+            color: var(--text-color);
+        }
+
+        /* ========== LOOK: Stecktafel ==========
+           Dunkler Tafelrahmen, helle Fläche, Blöcke als Steckkarten mit
+           farbigem Reiter, Deadlines als hängende Bändel. */
+        :root {
+            --board: #17474f;
+            --board-deep: #103840;
+            --board-line: #2f626a;
+            --mint: #b9ead3;
+            --primary-color: #17474f;
+            --secondary-color: #4d666a;
+            --bg-color: #dbe7e3;
+            --border-color: #c3d4cf;
+            --text-color: #10292e;
+            --hover-color: #e6f0ec;
+            --ribbon: #d9263f;
+        }
+        body, button, input, select, textarea {
+            font-family: Bahnschrift, 'DIN Alternate', 'Avenir Next', 'Segoe UI', Roboto, sans-serif;
+        }
+        :focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+        .toolbar { background: var(--board); border-bottom: 0; padding: 14px 20px 10px; gap: 10px; }
+        .toolbar h1 { color: #fff; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+        .toolbar-buttons { gap: 8px; scrollbar-color: var(--board-line) transparent; }
+        .toolbar-buttons::-webkit-scrollbar-track { background: transparent; }
+        .toolbar-buttons::-webkit-scrollbar-thumb { background: var(--board-line); }
+        .title-row { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 16px; }
+        .title-row h1 { min-width: 0; }
+        #planTitleBtn { display: flex; align-items: baseline; gap: 12px; max-width: 100%; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+        #planTitleBtn:hover { background: var(--board-line); }
+        #planTitleBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        #planTitleText { flex: 0 1 auto; }
+        #planAuthorsText { flex: 0 2 auto; font-size: 16px; font-weight: 400; letter-spacing: 0; color: #cfe3de; }
+        #planAuthorsText:empty { display: none; }
+        .title-row h1 { grid-column: 2; }
+        .title-row .holiday-info { justify-self: end; margin: 0; }
+        .create-group { display: flex; gap: 2px; flex-shrink: 0; }
+        .create-group .btn { border-radius: 0; }
+        .create-group .btn:first-child { border-radius: 8px 0 0 8px; }
+        .create-group .btn:last-child { border-radius: 0 8px 8px 0; }
+        .toolbar .btn[aria-expanded=true] { background: var(--board-line); }
+        .main-menu {
+            display: none;
+            position: fixed;
+            z-index: 600;
+            min-width: 210px;
+            padding: 6px;
+            background: white;
+            border-radius: 4px 4px 8px 8px;
+            overflow-y: auto;
+            box-shadow: 0 10px 28px rgba(16,41,46,.35);
+        }
+        .main-menu.active { display: block; }
+        .main-menu button {
+            display: block;
+            width: 100%;
+            padding: 10px 12px;
+            border: 0;
+            border-radius: 4px;
+            background: none;
+            color: var(--text-color);
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .main-menu button:hover { background: var(--hover-color); }
+        .main-menu #lastExport { white-space: normal; max-width: 210px; line-height: 1.35; }
+        .main-menu p { padding: 8px 12px 6px; font-size: 13px; color: var(--secondary-color); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .main-menu .danger { color: #a9142b; }
+        .main-menu hr { border: 0; border-top: 1px solid var(--border-color); margin: 6px 0; }
+        @media (max-width: 760px) {
+            .title-row { display: block; }
+            .title-row .holiday-info { justify-content: center; margin-top: 4px; }
+        }
+        .toolbar .btn { background: transparent; border-color: transparent; color: #e2f1ec; }
+        .toolbar .btn:hover { background: var(--board-line); }
+        .toolbar .btn-primary { background: var(--mint); color: var(--board-deep); font-weight: 600; }
+        .toolbar .btn-primary:hover { background: #d5f5e6; }
+        .view-toggle { background: var(--board-deep); border-radius: 8px; padding: 3px; }
+        .view-toggle .btn { padding: 6px 14px; }
+        .toolbar .view-toggle .btn.active { background: #fff; color: var(--board-deep); font-weight: 600; }
+        .holiday-info { color: #cfe3de; margin: 0 8px; }
+        .holiday-info-box { background: #fde047; border: 0; width: 16px; height: 16px; }
+        .week-sub { display: block; font-size: 12px; font-weight: 400; line-height: 1.1; color: #38545a; }
+        .week-sub + .week-dates { margin-top: 0; }
+        .week-cell-header .cell-label { max-width: 100%; }
+        .day-nav-toolbar { background: var(--board-deep); border: 0; padding: 3px 6px; border-radius: 8px; }
+        .day-nav-toolbar span { color: #fff; }
+        .day-nav-toolbar button { background: transparent; border: 0; color: #fff; }
+        .day-nav-toolbar button:hover:not(:disabled) { background: var(--board-line); }
+
+        .task-column { background: var(--board); border-right: 0; color: #fff; }
+        .task-column-header { background: var(--board-deep); border-bottom: 0; padding: 0 20px; font-size: 15px; }
+        .task-row { border-bottom-color: var(--board-line); padding: 12px 8px 12px 20px; }
+        .task-row:hover { background: var(--board-line); }
+        .task-name { font-size: 17px; font-weight: 600; }
+        /* Knöpfe brauchen erst beim Darüberfahren Platz, Namen bleiben lesbar */
+        .task-actions { display: none; opacity: 1; gap: 0; }
+        .task-row:hover .task-actions { display: flex; }
+        .task-action-btn { color: #fff; font-size: 13px; }
+        .task-action-btn.task-delete { color: #ffb3bd; }
+        .column-resize-handle:hover, .column-resize-handle:active { background: var(--mint); }
+
+        .week-grid-container { background: var(--bg-color); }
+        .week-header { background: #c5dad3; border-bottom: 0; }
+        .week-cell-header { background: #c5dad3; border-right-color: #aec8c0; }
+        .week-cell-header .week-number { color: var(--text-color); font-size: 19px; font-weight: 700; line-height: 1.1; }
+        .week-cell-header .week-dates { font-weight: 400; color: #38545a; }
+        .week-row { background: #f7fbf9; }
+        .week-cell.weekend { background: #e3ece9 !important; }
+        .week-cell-header.weekend { background: #b3cbc3 !important; }
+        .week-separator { border-right: 2px solid var(--board) !important; }
+
+        .block {
+            background: color-mix(in srgb, var(--c) 58%, white);
+            color: var(--text-color);
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 3px 8px 8px 3px;
+            padding: 8px 12px 8px 20px;
+            box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 75%, black);
+        }
+        .block::before {
+            content: '';
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 10px;
+            background: var(--c);
+        }
+        .block.clipped-left { padding-left: 8px; border-radius: 0 8px 8px 0; }
+        .block.clipped-left::before { display: none; }
+        .block.clipped-right { border-radius: 3px 0 0 3px; }
+        .block:hover { box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 75%, black), 0 8px 16px rgba(16,41,46,.28); }
+        .block.selected { outline-color: var(--text-color); }
+        .block.dragging { opacity: 0.6 !important; }
+
+        .deadline-marker, .deadline-marker:hover { background: none; box-shadow: none; }
+        .deadline-marker::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--ribbon);
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
+        }
+        .deadline-marker:hover::before { background: #a9142b; }
+        .deadline-tooltip { background: var(--board-deep); font-size: 13px; line-height: 1.35; }
+        .deadline-tooltip::before { border-bottom-color: var(--board-deep); }
+
+        .modal-overlay { background: rgba(16,56,64,.62); }
+        .modal { border-top: 10px solid var(--board); border-radius: 4px 4px 12px 12px; }
+        .modal h2 { font-size: 24px; }
+        .form-group input, .form-group textarea, .form-group select { border-color: #8ba5a0; font-size: 16px; }
+        .form-group input[type=checkbox] { accent-color: var(--board); }
+        .color-option { width: 36px; }
+        .help-panel { top: 116px; max-height: calc(100vh - 132px); overflow-y: auto; }
+        .help-panel h3 { font-size: 20px; }
+        .help-panel li { font-size: 14px; }
+        .help-panel .shortcut { font-family: inherit; font-weight: 600; font-size: 13px; }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+        .free-label {
+            position: absolute;
+            z-index: 2;
+            box-sizing: border-box;
+            width: max-content;
+            padding: 0 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            background: #facc15;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 14px;
+            text-align: center;
+            pointer-events: none;
+        }
+        .free-label.wrap { white-space: normal; hyphens: auto; line-height: 12px; padding: 1px 2px; max-height: 26px; }
+        .date-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .hint { color: var(--secondary-color); }
+
+        .icon { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+        .history-group { display: flex; flex-shrink: 0; }
+        #saveStatus { margin-left: auto; min-width: 0; max-width: 380px; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: #cfe3de; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        #saveStatus:hover { background: var(--board-line); }
+        #saveStatus.attention { background: #facc15; color: var(--text-color); font-weight: 600; }
+        #welcomeModal .modal { max-width: 460px; }
+        #welcomeModal p { margin-bottom: 18px; font-size: 16px; line-height: 1.45; }
+        .welcome-choices { display: grid; gap: 10px; }
+        .welcome-choices .btn { padding: 14px 16px; font-size: 16px; white-space: normal; }
+        .history-group .btn { padding: 8px 10px; font-size: 17px; line-height: 1; }
+        .reminder-bar { display: none; align-items: center; gap: 12px; padding: 8px 20px; background: #fbd5da; color: #6d0c1c; font-size: 14px; }
+        .reminder-bar.active { display: flex; }
+        .reminder-bar > span { font-weight: 600; flex-shrink: 0; }
+        #reminderList { display: flex; flex-wrap: wrap; gap: 4px 8px; flex: 1; }
+        .reminder-bar button { border: 0; background: none; color: inherit; font-size: 14px; padding: 4px 6px; border-radius: 4px; cursor: pointer; text-align: left; }
+        #reminderList button { text-decoration: underline; text-underline-offset: 3px; }
+        .reminder-bar button:hover { background: #f5b6bf; }
+        body.touch .reminder-bar button { min-height: 40px; min-width: 40px; }
+
+        .empty-hint { position: sticky; left: 0; max-width: min(520px, calc(100vw - var(--task-width))); padding: 20px; font-size: 16px; line-height: 1.4; color: var(--text-color); }
+
+        #askModal { z-index: 1100; }
+        #askModal .modal { max-width: 440px; }
+        #askText { font-size: 17px; line-height: 1.45; }
+        #blockModal .modal { max-width: 600px; }
+        #blockModal .modal-actions { position: sticky; bottom: -24px; z-index: 1; margin: 8px -24px -24px; padding: 14px 24px; background: white; border-top: 1px solid var(--border-color); }
+        .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); }
+        .tabs button { padding: 10px 12px; margin-bottom: -2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--secondary-color); font-size: 15px; cursor: pointer; }
+        .tabs button[aria-selected=true] { border-bottom-color: var(--board); color: var(--text-color); font-weight: 600; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .alpen { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding-bottom: 20px; }
+        .alpen-letter { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 3px; background: var(--board); color: white; font-size: 20px; font-weight: 700; }
+        .alpen h3 { margin-bottom: 6px; font-size: 17px; line-height: 34px; }
+        .alpen p { margin-bottom: 8px; font-size: 14px; line-height: 1.4; color: var(--secondary-color); }
+        .alpen .form-group { margin-bottom: 12px; }
+        .alpen-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        .step-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 72px 32px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .step-row input:not([type=checkbox]), .alpen-row input { width: 100%; padding: 8px 10px; border: 1px solid #8ba5a0; border-radius: 6px; font-size: 16px; }
+        .alpen-row input { width: 90px; }
+        .step-row input[type=checkbox], .check-line input { width: 20px; height: 20px; accent-color: var(--board); }
+        .step-remove { height: 32px; border: 0; border-radius: 4px; background: none; color: var(--secondary-color); font-size: 15px; cursor: pointer; }
+        .step-remove:hover { background: var(--hover-color); }
+        .check-line { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-bottom: 8px; font-size: 16px; cursor: pointer; }
+        .block-progress { flex-shrink: 0; margin-left: 6px; font-size: 13px; font-weight: 600; }
+        .block.done { background: color-mix(in srgb, var(--c) 28%, white); }
+
+        .add-task {
+            display: block;
+            width: 100%;
+            height: var(--row-height);
+            padding: 0 20px;
+            border: 0;
+            background: none;
+            color: var(--mint);
+            font-size: 16px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+        }
+        .add-task:hover { background: var(--board-line); }
+        .add-task:focus-visible { outline-offset: -3px; }
+        /* gleich viel Platz wie «+ Bereich», damit beide Seiten gleich weit scrollen */
+        .week-rows { padding-bottom: var(--row-height); }
+
+        /* Klicken und Ziehen im Plan markiert keinen Text */
+        .toolbar, .board-container {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ========== TOUCH ========== */
+        .app-container { height: 100dvh; }
+        .week-rows { z-index: 0; } /* Karten bleiben beim Scrollen unter der Kopfzeile */
+        .block, .deadline-marker, .week-cell-header, .task-row, .btn {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        button, .block, .deadline-marker, .week-cell, .week-cell-header, .task-row, .color-option { touch-action: manipulation; }
+        .block-resize-handle, .column-resize-handle { touch-action: none; }
+        body.dragging, body.resizing { -webkit-user-select: none; user-select: none; }
+        body.resizing, body.resizing * { cursor: ew-resize !important; }
+        .block::before { border-radius: 3px 0 0 3px; }
+        .holiday-info .for-touch, body.touch .holiday-info .for-mouse { display: none; }
+        body.touch .holiday-info .for-touch { display: inline; }
+
+        body.touch .btn, body.touch .main-menu button, body.touch .day-nav-toolbar button { min-height: 44px; }
+        body.touch .day-nav-toolbar button { min-width: 44px; }
+        body.touch .color-option { width: 44px; height: 44px; }
+        body.touch .task-row .task-actions { display: none; }
+        body.touch .column-resize-handle { width: 28px; }
+        body.touch .column-resize-handle::after {
+            content: '';
+            position: absolute;
+            right: 6px; top: 18px; bottom: 18px;
+            width: 3px;
+            border-radius: 2px;
+            background: var(--board-line);
+        }
+        /* Griffe erst nach dem Antippen, sonst trifft man sie aus Versehen */
+        body.touch .block .block-resize-handle { display: none; }
+        body.touch .block.selected { overflow: visible; }
+        body.touch .block.selected .block-resize-handle { display: block; width: 40px; top: -8px; bottom: -8px; background: none; }
+        body.touch .block.selected .block-resize-handle.left { left: -28px; }
+        body.touch .block.selected .block-resize-handle.right { right: -28px; }
+        body.touch .block.selected .block-resize-handle::after {
+            content: '';
+            position: absolute;
+            top: 12px; bottom: 12px;
+            width: 14px;
+            background: white;
+            border: 3px solid var(--text-color);
+            border-radius: 7px;
+        }
+        body.touch .block-resize-handle.left::after { right: 5px; }
+        body.touch .block-resize-handle.right::after { left: 5px; }
+        body.touch .block.selected.at-start .block-resize-handle.left { left: 0; }
+        body.touch .block.selected.at-start .block-resize-handle.left::after { left: 2px; right: auto; }
+        body.touch .block.selected.at-end .block-resize-handle.right { right: 0; }
+        body.touch .block.selected.at-end .block-resize-handle.right::after { right: 2px; left: auto; }
+        /* schmale Deadlines bekommen eine fingerbreite Trefferfläche */
+        body.touch:not(.has-selection) .deadline-marker::after { content: ''; position: absolute; inset: -4px -14px; }
+
+        .selection-bar {
+            display: none;
+            position: fixed;
+            left: 50%;
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            max-width: calc(100vw - 16px);
+            align-items: center;
+            gap: 4px;
+            padding: 6px;
+            background: var(--board-deep);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(16,41,46,.4);
+            z-index: 550;
+        }
+        .selection-bar.active { display: flex; }
+        #selectionInfo { padding: 0 10px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .selection-bar .btn { background: transparent; border-color: transparent; color: white; padding: 8px 12px; }
+        .selection-bar .btn.active, .selection-bar #selectionEdit { background: var(--mint); color: var(--board-deep); }
+        .selection-bar #selectionDelete { color: #ffb3bd; }
+        .task-tools { display: none; gap: 8px; }
+        .task-tools.active { display: flex; }
+        .task-tools .btn { flex: 1; }
+        .btn:disabled { opacity: .4; cursor: default; }
+        @media (max-width: 600px) {
+            :root { --task-width: 120px; }
+            /* Handy: Rückgängig und Menü neben dem Titel, darunter alles Übrige ohne Wischen */
+            .toolbar { position: relative; padding: 10px 10px 8px; }
+            .toolbar h1 { font-size: 20px; height: 44px; margin-right: 160px; }
+            #saveStatus:not(.attention) { display: none; }
+            #saveStatus.attention { order: 4; width: 100%; max-width: none; white-space: normal; }
+            #planTitleBtn { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: 44px; padding: 0 4px; line-height: 1.15; }
+            #planTitleBtn span { max-width: 100%; }
+            #planAuthorsText { font-size: 13px; }
+            .title-row .holiday-info { display: none; }
+            .history-group { position: absolute; top: 10px; right: 82px; }
+            #menuBtn { position: absolute; top: 10px; right: 6px; }
+            .toolbar-buttons { flex-wrap: wrap; justify-content: space-between; gap: 8px 6px; }
+            .view-toggle .btn { min-width: 0; padding: 6px 9px; }
+            .create-group .btn { padding: 8px 9px; }
+            .day-nav-toolbar { order: 3; width: 100%; justify-content: space-between; }
+            .reminder-bar { padding: 6px 10px; }
+            .task-row, .task-column-header, .add-task { padding-left: 10px; }
+            .modal { width: calc(100% - 16px); padding: 18px 16px; }
+            #blockModal .modal-actions { bottom: -18px; margin: 8px -16px -18px; padding: 10px 16px; gap: 8px; }
+            .alpen { display: block; }
+            .alpen-letter { float: left; margin-right: 10px; }
+            .alpen h3 { min-height: 34px; }
+            .step-row { grid-template-columns: 22px minmax(0, 1fr) 60px 28px; gap: 6px; }
+            .step-row .step-lessons { padding: 8px 6px; }
+            .task-name { font-size: 15px; }
+            #selectionInfo { display: none; }
+            .selection-bar .btn { padding: 8px 9px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Gezeichnete Symbole: Schriftzeichen wie Pfeile zeigen manche Geräte als Emoji -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-left" viewBox="0 0 16 16"><path d="M10.5 3 5.5 8l5 5"/></symbol>
+        <symbol id="i-right" viewBox="0 0 16 16"><path d="m5.5 3 5 5-5 5"/></symbol>
+        <symbol id="i-up" viewBox="0 0 16 16"><path d="m3 10.5 5-5 5 5"/></symbol>
+        <symbol id="i-down" viewBox="0 0 16 16"><path d="m3 5.5 5 5 5-5"/></symbol>
+        <symbol id="i-undo" viewBox="0 0 16 16"><path d="M6 3 2.5 6.5 6 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+        <symbol id="i-redo" viewBox="0 0 16 16"><path d="m10 3 3.5 3.5L10 10M13 6.5H6.5a3.5 3.5 0 0 0 0 7H10"/></symbol>
+        <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.5 3.5L13 4.5"/></symbol>
+        <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+        <symbol id="i-star" viewBox="0 0 16 16"><path fill="currentColor" stroke-width="1" d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z"/></symbol>
+    </svg>
+    <div class="app-container">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="title-row">
+                <h1><button id="planTitleBtn" title="Titel und Namen ändern"><span id="planTitleText">Projektplaner</span><span id="planAuthorsText"></span></button></h1>
+                <span class="holiday-info">
+                    <span class="holiday-info-box"></span>
+                    <span class="for-mouse">Ferien: Rechtsklick auf Woche oder Tag</span>
+                    <span class="for-touch">Ferien: lange auf Woche oder Tag drücken</span>
+                </span>
+            </div>
+            <div class="toolbar-buttons">
+                <div class="view-toggle">
+                    <button class="btn active" id="weekViewBtn">Wochen</button>
+                    <button class="btn" id="dayViewBtn">Tage</button>
+                </div>
+                <div class="day-nav-toolbar">
+                    <button id="dayNavPrev" aria-label="Eine Woche zurück"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+                    <span id="dayNavInfo">KW 1-3</span>
+                    <button id="dayNavNext" aria-label="Eine Woche weiter"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+                </div>
+                <button id="saveStatus"></button>
+                <div class="history-group">
+                    <button class="btn" id="undoBtn" title="Rückgängig (Ctrl+Z)" aria-label="Rückgängig" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+                    <button class="btn" id="redoBtn" title="Wiederholen (Ctrl+Y)" aria-label="Wiederholen" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+                </div>
+                <div class="create-group">
+                    <button class="btn btn-primary" id="newBlockBtn">+ Aufgabe</button>
+                    <button class="btn btn-primary" id="newDeadlineBtn">+ Deadline</button>
+                </div>
+                <button class="btn" id="menuBtn" aria-expanded="false" aria-controls="mainMenu">Menü</button>
+            </div>
+        </div>
+
+        <div class="main-menu" id="insertMenu">
+            <p id="insertInfo"></p>
+            <button id="insertBlock">Neue Aufgabe</button>
+            <button id="insertDeadline">Neue Deadline</button>
+        </div>
+
+        <div class="selection-bar" id="selectionBar">
+            <span id="selectionInfo"></span>
+            <button class="btn" id="selectionEdit">Bearbeiten</button>
+            <button class="btn" id="selectionMulti" aria-pressed="false">Mehrere auswählen</button>
+            <button class="btn" id="selectionDelete">Löschen</button>
+            <button class="btn" id="selectionClose" aria-label="Auswahl aufheben"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="main-menu" id="mainMenu">
+            <button id="newPlanBtn">Neuer leerer Plan</button>
+            <button id="openPlanBtn">Plan öffnen</button>
+            <button id="savePlanBtn">Plan speichern</button>
+            <button id="savePlanAsBtn">Speichern unter</button>
+            <p id="lastExport"></p>
+            <hr>
+            <button id="planInfoBtn">Titel und Namen</button>
+            <button id="settingsBtn">Einstellungen</button>
+            <button id="helpBtn">Hilfe</button>
+            <hr>
+            <button id="resetBtn">Beispiel anschauen</button>
+        </div>
+
+        <div class="reminder-bar" id="reminderBar" role="status">
+            <span>Bald fällig</span>
+            <div id="reminderList"></div>
+            <button id="reminderClose" aria-label="Erinnerungen ausblenden"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+
+        <!-- Board -->
+        <div class="board-container">
+            <div class="task-column">
+                <div class="task-column-header">
+                    <span>Bereiche</span>
+                    <div class="column-resize-handle" id="columnResizeHandle"></div>
+                </div>
+                <div class="task-list-wrapper">
+                    <div class="task-list" id="taskList"></div>
+                </div>
+            </div>
+
+            <div class="week-grid-container" id="weekGridContainer">
+                <div class="week-grid-scroll" id="weekGridScroll">
+                    <div class="week-grid" id="weekGrid">
+                        <div class="week-header" id="weekHeader"></div>
+                        <div class="week-rows" id="weekRows"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Block Modal -->
+    <div class="modal-overlay" id="blockModal">
+        <div class="modal">
+            <h2 id="modalTitle">Aufgabe bearbeiten</h2>
+            <form id="blockForm">
+                <div class="form-group">
+                    <label for="blockTitle">Titel</label>
+                    <input type="text" id="blockTitle" required>
+                </div>
+                <div class="tabs" role="tablist">
+                    <button type="button" role="tab" id="tabBasics" aria-controls="panelBasics">Zeit und Notizen</button>
+                    <button type="button" role="tab" id="tabAlpen" aria-controls="panelAlpen">Planen mit ALPEN</button>
+                </div>
+
+                <div class="tab-panel" id="panelBasics" role="tabpanel">
+                <div class="form-group">
+                    <label for="blockTask">Bereich</label>
+                    <select id="blockTask" required></select>
+                </div>
+                <div class="form-group" id="weekInputGroup">
+                    <label for="blockStartWeek">Start</label>
+                    <select id="blockStartWeek" required></select>
+                </div>
+                <div class="form-group" id="dayInputGroup" style="display: none;">
+                    <label for="blockStartDayWeek">Start</label>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="blockStartDayWeek" style="width: 50%;" required></select>
+                        <select id="blockStartDayDay" style="width: 50%;" required>
+                            <option value="0">Montag</option>
+                            <option value="1">Dienstag</option>
+                            <option value="2">Mittwoch</option>
+                            <option value="3">Donnerstag</option>
+                            <option value="4">Freitag</option>
+                            <option value="5">Samstag</option>
+                            <option value="6">Sonntag</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="weekInputGroup2">
+                    <label for="blockEndWeek">Ende</label>
+                    <select id="blockEndWeek" required></select>
+                </div>
+                <div class="form-group" id="dayInputGroup2" style="display: none;">
+                    <label for="blockEndDayWeek">Ende</label>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="blockEndDayWeek" style="width: 50%;" required></select>
+                        <select id="blockEndDayDay" style="width: 50%;" required>
+                            <option value="0">Montag</option>
+                            <option value="1">Dienstag</option>
+                            <option value="2">Mittwoch</option>
+                            <option value="3">Donnerstag</option>
+                            <option value="4">Freitag</option>
+                            <option value="5">Samstag</option>
+                            <option value="6">Sonntag</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Farbe</label>
+                    <div class="color-picker" id="colorPicker"></div>
+                </div>
+                <div class="form-group">
+                    <label for="blockNotes">Notizen</label>
+                    <textarea id="blockNotes"></textarea>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="blockMilestone" style="width: auto;">
+                        <span><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg> Als Meilenstein markieren</span>
+                    </label>
+                </div>
+                </div>
+
+                <div class="tab-panel" id="panelAlpen" role="tabpanel">
+                    <section class="alpen">
+                        <span class="alpen-letter" aria-hidden="true">A</span>
+                        <div>
+                            <h3>Aufgaben notieren</h3>
+                            <p>Welche kleinen Schritte braucht es? Schätze rechts, wie viele Lektionen jeder dauert.</p>
+                            <div id="stepList"></div>
+                            <button type="button" class="btn" id="addStepBtn">+ Schritt</button>
+                        </div>
+                    </section>
+                    <section class="alpen">
+                        <span class="alpen-letter" aria-hidden="true">L</span>
+                        <div>
+                            <h3>Länge schätzen</h3>
+                            <p id="alpenLength"></p>
+                        </div>
+                    </section>
+                    <section class="alpen">
+                        <span class="alpen-letter" aria-hidden="true">P</span>
+                        <div>
+                            <h3><label for="alpenBuffer">Puffer einplanen</label></h3>
+                            <p>Reserve für Unerwartetes, in Lektionen.</p>
+                            <div class="alpen-row">
+                                <input type="number" id="alpenBuffer" min="0" step="0.5">
+                                <button type="button" class="btn" id="bufferSuggest"></button>
+                            </div>
+                            <p id="alpenTotal"></p>
+                        </div>
+                    </section>
+                    <section class="alpen">
+                        <span class="alpen-letter" aria-hidden="true">E</span>
+                        <div>
+                            <h3>Entscheiden</h3>
+                            <div class="date-pair">
+                                <div class="form-group">
+                                    <label for="alpenPriority">Wie wichtig?</label>
+                                    <select id="alpenPriority">
+                                        <option value="">Noch offen</option>
+                                        <option value="muss">Muss sein</option>
+                                        <option value="soll">Sollte sein</option>
+                                        <option value="kann">Kann sein</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="alpenWho">Wer macht es?</label>
+                                    <input type="text" id="alpenWho" maxlength="60" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="alpen">
+                        <span class="alpen-letter" aria-hidden="true">N</span>
+                        <div>
+                            <h3>Nachkontrolle</h3>
+                            <label class="check-line"><input type="checkbox" id="blockDone"> Aufgabe erledigt</label>
+                            <div class="form-group">
+                                <label for="alpenActual">Wirklich gebraucht (Lektionen)</label>
+                                <input type="number" id="alpenActual" min="0" step="0.5">
+                                <small id="alpenDiff"></small>
+                            </div>
+                            <div class="form-group">
+                                <label for="alpenReview">Was machst du nächstes Mal gleich oder anders?</label>
+                                <textarea id="alpenReview"></textarea>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-danger" id="deleteBlockBtn" style="margin-right: auto;">Löschen</button>
+                    <button type="button" class="btn" id="cancelBlockBtn">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <h2 id="taskModalTitle">Neuer Bereich</h2>
+            <form id="taskForm">
+                <div class="form-group">
+                    <label for="taskName">Name</label>
+                    <input type="text" id="taskName" required>
+                </div>
+                <div class="task-tools" id="taskTools">
+                    <button type="button" class="btn" id="taskUpBtn">Nach oben</button>
+                    <button type="button" class="btn" id="taskDownBtn">Nach unten</button>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-danger" id="deleteTaskBtn" style="margin-right: auto;">Löschen</button>
+                    <button type="button" class="btn" id="cancelTaskBtn">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary" id="taskSubmitBtn">Erstellen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Deadline Modal -->
+    <div class="modal-overlay" id="deadlineModal">
+        <div class="modal">
+            <h2 id="deadlineModalTitle">Neue Deadline</h2>
+            <form id="deadlineForm">
+                <div class="form-group">
+                    <label for="deadlineTitle">Titel</label>
+                    <input type="text" id="deadlineTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="deadlineTask">Bereich</label>
+                    <select id="deadlineTask" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="deadlineDate">Datum</label>
+                    <input type="date" id="deadlineDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="deadlineReminder">Erinnern (Tage vorher)</label>
+                    <input type="number" id="deadlineReminder" min="0" placeholder="z.B. 3">
+                    <small>Ab dann steht die Deadline oben im Planer, wenn du ihn öffnest. Leer lassen für keine Erinnerung.</small>
+                </div>
+                <div class="form-group">
+                    <label for="deadlineNotes">Notizen</label>
+                    <textarea id="deadlineNotes"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-danger" id="deleteDeadlineBtn" style="margin-right: auto; display: none;">Löschen</button>
+                    <button type="button" class="btn" id="cancelDeadlineBtn">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Start -->
+    <div class="modal-overlay" id="welcomeModal">
+        <div class="modal">
+            <h2>Womit möchtest du beginnen?</h2>
+            <p>Mit einem eigenen Plan, mit einer Datei, die du schon hast, oder mit dem Beispiel «Seifenkiste».</p>
+            <div class="welcome-choices">
+                <button type="button" class="btn btn-primary" id="welcomeEmpty">Leeren Plan beginnen</button>
+                <button type="button" class="btn" id="welcomeOpen">Plan öffnen</button>
+                <button type="button" class="btn" id="welcomeExample">Beispiel anschauen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rückfrage -->
+    <div class="modal-overlay" id="askModal" role="alertdialog" aria-labelledby="askText">
+        <div class="modal">
+            <p id="askText"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn" id="askNo">Abbrechen</button>
+                <button type="button" class="btn" id="askYes"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Titel und Namen -->
+    <div class="modal-overlay" id="planModal">
+        <div class="modal">
+            <h2>Titel und Namen</h2>
+            <form id="planForm">
+                <div class="form-group">
+                    <label for="planTitleInput">Projekttitel</label>
+                    <input type="text" id="planTitleInput" maxlength="60" placeholder="z.B. Seifenkiste" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="planAuthorsInput">Namen</label>
+                    <input type="text" id="planAuthorsInput" maxlength="80" placeholder="z.B. Lena und Tim" autocomplete="off">
+                    <small>Beides steht oben im Plan und im Dateinamen beim Speichern.</small>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="cancelPlanBtn">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Ferien/Feiertag -->
+    <div class="modal-overlay" id="holidayModal">
+        <div class="modal">
+            <h2 id="holidayModalTitle"></h2>
+            <form id="holidayForm">
+                <div class="form-group">
+                    <label for="holidayName">Name (freiwillig)</label>
+                    <input type="text" id="holidayName" list="holidaySuggestions" maxlength="40" placeholder="z.B. Sportferien" autocomplete="off">
+                    <datalist id="holidaySuggestions"><option value="Herbstferien"><option value="Weihnachtsferien"><option value="Sportferien"><option value="Frühlingsferien"><option value="Sommerferien"><option value="Neujahr"><option value="Berchtoldstag"><option value="Karfreitag"><option value="Ostermontag"><option value="Tag der Arbeit"><option value="Auffahrt"><option value="Pfingstmontag"><option value="Bundesfeier"><option value="Weihnachten"><option value="Stephanstag"><option value="Schulfrei"><option value="Weiterbildung"></datalist>
+                </div>
+                <div class="date-pair">
+                    <div class="form-group">
+                        <label for="holidayStart">Von</label>
+                        <input type="date" id="holidayStart" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="holidayEnd">Bis und mit</label>
+                        <input type="date" id="holidayEnd" required>
+                    </div>
+                </div>
+                <small class="hint">Einzelne freie Tage in diesem Zeitraum werden darin zusammengefasst.</small>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-danger" id="holidayDelete" style="margin-right: auto;">Entfernen</button>
+                    <button type="button" class="btn" id="cancelHolidayBtn">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2>Einstellungen</h2>
+            <form id="settingsForm">
+                <div class="form-group">
+                    <label for="settingsStartWeek">Startwoche (KW)</label>
+                    <input type="number" id="settingsStartWeek" min="1" max="53" required>
+                    <small>Kalenderwoche der ersten Spalte. Aufgaben, Deadlines und Ferien bleiben an ihrem Datum.</small>
+                </div>
+                <div class="form-group">
+                    <label for="settingsStartYear">Startjahr</label>
+                    <input type="number" id="settingsStartYear" min="2020" max="2030" required>
+                </div>
+                <div class="form-group">
+                    <label for="settingsWeeksCount">Anzahl Wochen</label>
+                    <input type="number" id="settingsWeeksCount" min="4" max="52" required>
+                    <small>Wie viele Wochen sollen angezeigt werden?</small>
+                </div>
+                <div class="form-group">
+                    <label for="weekLabelSelect">Wochen anzeigen als</label>
+                    <select id="weekLabelSelect">
+                        <option value="kw">Kalenderwoche: KW 50</option>
+                        <option value="sw">Schulwoche: SW 17</option>
+                        <option value="kw-sw">Beide: KW 50 (SW 17)</option>
+                        <option value="sw-kw">Beide: SW 17 (KW 50)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="schoolWeekGroup">
+                    <label for="settingsSchoolWeek">Erste Schulwoche im Plan (SW)</label>
+                    <input type="number" id="settingsSchoolWeek" min="1" max="45" placeholder="z.B. 17">
+                    <small>Nummer der ersten Woche im Plan, die keine Ferienwoche ist. Wochen, in denen Montag bis Freitag frei ist, werden nicht mitgezählt. Nach Ferien mit dem Namen «Sommerferien» beginnt es wieder bei SW 1.</small>
+                </div>
+                <div class="form-group">
+                    <label>Ferien / Feiertage markieren</label>
+                    <small>Rechtsklick auf eine Wochenspalte oder einen Tag öffnet ein Fenster mit Name, Von und Bis (Finger: lange drücken)</small>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="cancelSettingsBtn">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Help Panel -->
+    <div class="help-panel" id="helpPanel">
+        <h3>Tastaturkürzel &amp; Bedienung</h3>
+        <ul>
+            <li><span class="shortcut">Doppelklick</span> auf leere Zelle: Neue Aufgabe (oder «+ Aufgabe» oben)</li>
+            <li><span class="shortcut">Rechtsklick</span> in den Zeitplan: Aufgabe oder Deadline an dieser Stelle einfügen</li>
+            <li><span class="shortcut">Doppelklick</span> auf Aufgabe: Bearbeiten und mit ALPEN planen</li>
+            <li><span class="shortcut">Klick</span> auf den Titel: Projekttitel und Namen ändern</li>
+            <li><span class="shortcut">Doppelklick</span> auf Bereich: Umbenennen</li>
+            <li><span class="shortcut">Ziehen</span> Aufgabe verschieben</li>
+            <li><span class="shortcut">Rand ziehen</span> Dauer ändern</li>
+            <li><span class="shortcut">Rechtsklick</span> auf Woche/Tag: Ferien/Feiertag markieren und benennen</li>
+            <li><span class="shortcut">Shift+Klick</span> Mehrere Aufgaben auswählen</li>
+            <li><span class="shortcut">Ctrl+S</span> Speichern, <span class="shortcut">Ctrl+O</span> Öffnen</li>
+            <li><span class="shortcut">Ctrl+Z</span> Rückgängig, <span class="shortcut">Ctrl+Y</span> Wiederholen</li>
+            <li><span class="shortcut">Entf/Del</span> Ausgewählte Aufgaben löschen</li>
+            <li><span class="shortcut"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></span> Bereich verschieben (Maus über den Bereich halten)</li>
+        </ul>
+        <h3 style="margin-top: 14px;">Mit Finger oder Stift</h3>
+        <ul>
+            <li><span class="shortcut">Antippen</span> Aufgabe auswählen, Bereich oder Deadline öffnen</li>
+            <li><span class="shortcut">Halten + ziehen</span> Aufgabe oder Deadline verschieben</li>
+            <li><span class="shortcut">Mehrere auswählen</span> danach weitere Aufgaben antippen, dann zusammen verschieben oder löschen</li>
+            <li><span class="shortcut">Griffe ziehen</span> Dauer der ausgewählten Aufgabe ändern</li>
+            <li><span class="shortcut">Lange drücken</span> auf freie Stelle: Aufgabe oder Deadline einfügen</li>
+            <li><span class="shortcut">Lange drücken</span> auf Woche/Tag: Ferien/Feiertag</li>
+        </ul>
+        <p style="margin-top: 12px; font-size: 12px; color: var(--secondary-color);">
+            Überlappende Aufgaben werden transparent dargestellt. Die Aufgabe unter dem Mauszeiger wird deckend und kommt nach vorne.
+            Alles wird laufend in diesem Browser gespeichert. In Edge und Chrome am Computer kannst du den Plan mit Menü, Plan speichern zusätzlich als Datei ablegen, zum Beispiel im OneDrive-Ordner. Danach speichert der Planer jede Änderung automatisch in diese Datei. Öffnen: Menü, Plan öffnen, oder die Datei auf den Planer ziehen.
+        </p>
+    </div>
+
+    <input type="file" id="importFileInput" accept=".projektplan,.json,application/json,application/octet-stream">
+
+    <script>
+    'use strict';
+
+    // ========== KONSTANTEN & STATE ==========
+    const MS_PER_DAY = 86400000;
+    const ROW_HEIGHT = 60;
+    const DAYS_PER_WEEK = 7;
+    const DAY_VIEW_WEEKS = 3;
+    const DAY_VIEW_CELLS = DAY_VIEW_WEEKS * DAYS_PER_WEEK; // 21
+    const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+    const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+    let tasks = [];
+    let blocks = [];
+    let deadlines = [];
+    let nextTaskId = 1;
+    let nextBlockId = 1;
+    let nextDeadlineId = 1;
+    let WEEKS_COUNT = 12;
+    let startWeek = 1;
+    let startYear = 2025;
+    const newDocId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    let docId = newDocId();  // Kennung des offenen Plans, steht nicht in der Datei
+    let exampleContent = null;
+    let planTitle = '';      // Projekttitel
+    let planAuthors = '';    // Namen
+    let freeRanges = [];    // Ferien und Feiertage: { name, start, end } als Datum, Ende inklusive
+    let weekLabelMode = 'kw';     // 'kw' | 'sw' | 'kw-sw' | 'sw-kw' (zweites klein in Klammern)
+    let schoolWeekStart = null;   // Nummer der ersten Schulwoche im Plan
+    let viewMode = 'weeks';
+    let dayViewOffset = 0;
+
+    // ========== SPEICHER & RÜCKFRAGEN ==========
+    // In Vorschaufenstern ist der Browserspeicher oft gesperrt. Dann läuft der Planer
+    // trotzdem, merkt sich aber nur alles, solange die Seite offen ist.
+    const storage = (() => {
+        const memory = {};
+        try {
+            localStorage.setItem('projectPlannerTest', '1');
+            localStorage.removeItem('projectPlannerTest');
+            return { works: true, get: key => localStorage.getItem(key), set: (key, value) => localStorage.setItem(key, value) };
+        } catch (error) {
+            return { works: false, get: key => memory[key] ?? null, set: (key, value) => { memory[key] = String(value); } };
+        }
+    })();
+
+    let closeAsk = null;
+
+    /** Rückfrage im eigenen Fenster (Browser-Rückfragen sind in Vorschauen blockiert). */
+    function ask(text, action, onlyInfo = false, refuse = 'Abbrechen') {
+        if (closeAsk) closeAsk(null);
+        const previousFocus = document.activeElement;
+        const yes = document.getElementById('askYes');
+        const no = document.getElementById('askNo');
+        document.getElementById('askText').textContent = text;
+        yes.textContent = action;
+        no.textContent = refuse;
+        yes.classList.toggle('btn-danger', action === 'Löschen');
+        yes.classList.toggle('btn-primary', action !== 'Löschen');
+        no.style.display = onlyInfo ? 'none' : '';
+        return new Promise(resolve => {
+            closeAsk = answer => {
+                closeAsk = null;
+                document.getElementById('askModal').classList.remove('active');
+                if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+                resolve(answer);
+            };
+            yes.onclick = () => closeAsk(true);
+            no.onclick = () => closeAsk(false);
+            document.getElementById('askModal').classList.add('active');
+            yes.focus();
+        });
+    }
+
+    const tell = text => { ask(text, 'OK', true); };
+
+    // ========== DATUM <-> TAGES-INDEX (immer UTC!) ==========
+    // Alle Datumsrechnungen laufen über diese zwei Funktionen.
+    // Dadurch kann Drag (früher lokal) und Render (UTC) nicht mehr auseinanderlaufen.
+    function getProjectStartDateUTC() {
+        const simple = new Date(startYear, 0, 1 + (startWeek - 1) * 7);
+        const dayOfWeek = simple.getDay();
+        const isoStart = new Date(simple);
+        if (dayOfWeek <= 4) {
+            isoStart.setDate(simple.getDate() - dayOfWeek + 1);
+        } else {
+            isoStart.setDate(simple.getDate() + 8 - dayOfWeek);
+        }
+        return new Date(Date.UTC(isoStart.getFullYear(), isoStart.getMonth(), isoStart.getDate()));
+    }
+
+    function dayIndexToDateString(dayIndex) {
+        const date = new Date(getProjectStartDateUTC().getTime() + dayIndex * MS_PER_DAY);
+        return date.toISOString().split('T')[0];
+    }
+
+    function dateStringToDayIndex(dateString) {
+        const date = new Date(dateString + 'T00:00:00.000Z');
+        return Math.round((date - getProjectStartDateUTC()) / MS_PER_DAY);
+    }
+
+    function formatDate(dateString) {
+        return new Date(dateString + 'T00:00:00.000Z')
+            .toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    // ========== LABELS ==========
+    function weekIndexToLabel(index) {
+        // ISO-Kalenderwoche: der Donnerstag bestimmt KW und Jahr (berücksichtigt Jahre mit 53 Wochen)
+        const thursday = new Date(getProjectStartDateUTC().getTime() + (index * DAYS_PER_WEEK + 3) * MS_PER_DAY);
+        const year = thursday.getUTCFullYear();
+        const week = Math.floor((thursday - Date.UTC(year, 0, 1)) / MS_PER_DAY / DAYS_PER_WEEK) + 1;
+        return { week: `KW ${week}`, year: String(year) };
+    }
+
+    const WEEK_LABEL_MODES = ['kw', 'sw', 'kw-sw', 'sw-kw'];
+
+    /** Freie Zeiträume mit Tages-Indizes, nach Beginn sortiert. */
+    function getFreeRanges() {
+        return freeRanges
+            .map(range => ({ range, from: dateStringToDayIndex(range.start), to: dateStringToDayIndex(range.end) }))
+            .sort((a, b) => a.from - b.from);
+    }
+
+    const findFree = (ranges, day) => ranges.find(r => r.from <= day && day <= r.to);
+
+    /** Schulwoche: Wochen, in denen Mo bis Fr frei ist, zählen nicht. Nach den Sommerferien beginnt es bei 1. */
+    function getSchoolWeek(index) {
+        const ranges = getFreeRanges();
+        const isFreeWeek = week => [0, 1, 2, 3, 4].every(d => findFree(ranges, week * DAYS_PER_WEEK + d));
+        if (isFreeWeek(index)) return null;
+        let number = schoolWeekStart || 1;
+        for (let i = index; i < 0; i++) if (!isFreeWeek(i)) number--;
+        for (let i = 0; i < index; i++) {
+            if (!isFreeWeek(i)) number++;
+            else if (/sommerferien/i.test(findFree(ranges, i * DAYS_PER_WEEK).range.name)) number = 1;
+        }
+        return number;
+    }
+
+    /** Liest Zeiträume; ältere Dateien speicherten einzelne Wochen und Tage. */
+    function readFreeRanges(data) {
+        if (Array.isArray(data.freeRanges)) return data.freeRanges;
+        if (!Array.isArray(data.holidays) && !Array.isArray(data.holidayDays)) return null;
+        const names = data.holidayNames || {};
+        const parts = [
+            ...(data.holidays || []).map(w => ({ from: w * DAYS_PER_WEEK, to: w * DAYS_PER_WEEK + 6, name: names['w' + w] || '' })),
+            ...(data.holidayDays || []).filter(d => !(data.holidays || []).includes(Math.floor(d / DAYS_PER_WEEK)))
+                .map(d => ({ from: d, to: d, name: names['d' + d] || '' }))
+        ].sort((a, b) => a.from - b.from);
+        const merged = [];
+        parts.forEach(part => {
+            const last = merged[merged.length - 1];
+            if (last && last.to + 1 === part.from && last.name === part.name) last.to = part.to;
+            else merged.push(part);
+        });
+        return merged.map(p => ({ name: p.name, start: dayIndexToDateString(p.from), end: dayIndexToDateString(p.to) }));
+    }
+
+    /** Wochenbezeichnung in der gewählten Anzeige: gross, klein und als ganzer Text. */
+    function getWeekDisplay(index) {
+        const { week: kw, year } = weekIndexToLabel(index);
+        const number = getSchoolWeek(index);
+        const sw = number === null ? '' : `SW ${number}`;
+        const swOrHoliday = sw || 'Ferien';
+        const [main, sub] = {
+            'kw': [kw, ''],
+            'sw': [swOrHoliday, ''],
+            'kw-sw': [kw, sw],
+            'sw-kw': [swOrHoliday, kw]
+        }[weekLabelMode];
+        // «Ferien» allein wäre in Listen nicht eindeutig
+        const extra = sub || (main === 'Ferien' ? kw : '');
+        return { main, sub, year, text: extra ? `${main} (${extra})` : main };
+    }
+
+    function dayIndexToLabel(absoluteDayIndex) {
+        const dayOfWeek = absoluteDayIndex % DAYS_PER_WEEK;
+        return {
+            day: DAY_NAMES[dayOfWeek],
+            week: getWeekDisplay(Math.floor(absoluteDayIndex / DAYS_PER_WEEK)),
+            isWeekend: dayOfWeek >= 5
+        };
+    }
+
+    // ========== GEOMETRIE (eine Quelle für Render UND Drag) ==========
+    function getTotalCells() {
+        return viewMode === 'weeks' ? WEEKS_COUNT : DAY_VIEW_CELLS;
+    }
+
+    function getCellSize() {
+        const firstCell = document.querySelector('.week-cell-header');
+        // exakte Breite: offsetWidth rundet, das summiert sich über 21 Spalten auf mehrere Pixel
+        if (firstCell && firstCell.offsetWidth) return firstCell.getBoundingClientRect().width;
+
+        const containerWidth = document.getElementById('weekGridScroll').clientWidth;
+        const minWidth = viewMode === 'weeks' ? 80 : 40;
+        return Math.max(containerWidth / getTotalCells(), minWidth);
+    }
+
+    /** Linke Kante eines Tages in Pixeln – gilt für beide Ansichten. */
+    function dayIndexToX(dayIndex, cellWidth) {
+        if (viewMode === 'weeks') {
+            const week = Math.floor(dayIndex / DAYS_PER_WEEK);
+            const dayInWeek = dayIndex % DAYS_PER_WEEK;
+            return (week + dayInWeek / DAYS_PER_WEEK) * cellWidth;
+        }
+        return (dayIndex - dayViewOffset * DAYS_PER_WEEK) * cellWidth;
+    }
+
+    /** Sichtbarkeit + Clipping für den aktuellen Ausschnitt. */
+    function getVisibleRange(startDayIndex, endDayIndex) {
+        const maxDayIndex = WEEKS_COUNT * DAYS_PER_WEEK - 1;
+        const viewStart = viewMode === 'days' ? dayViewOffset * DAYS_PER_WEEK : 0;
+        const viewEnd = viewMode === 'days'
+            ? Math.min((dayViewOffset + DAY_VIEW_WEEKS) * DAYS_PER_WEEK - 1, maxDayIndex)
+            : maxDayIndex;
+
+        if (endDayIndex < viewStart || startDayIndex > viewEnd) {
+            return { isVisible: false };
+        }
+        return {
+            isVisible: true,
+            visibleStartDay: Math.max(startDayIndex, viewStart),
+            visibleEndDay: Math.min(endDayIndex, viewEnd),
+            clippedLeft: startDayIndex < viewStart,
+            clippedRight: endDayIndex > viewEnd
+        };
+    }
+
+    function getBlockGeometry(startDayIndex, endDayIndex, taskIndex, cellWidth) {
+        const left = dayIndexToX(startDayIndex, cellWidth);
+        const right = dayIndexToX(endDayIndex + 1, cellWidth);
+        return { left, width: right - left, top: taskIndex * ROW_HEIGHT + 10 };
+    }
+
+    function getDeadlineGeometry(dayIndex, taskIndex, cellWidth) {
+        const top = taskIndex * ROW_HEIGHT + 5;
+        const x = dayIndexToX(dayIndex, cellWidth);
+        return viewMode === 'weeks'
+            ? { left: x, width: cellWidth / DAYS_PER_WEEK, top }          // Tagesbreite innerhalb der Woche
+            : { left: x + cellWidth / 2 - 5, width: null, top };          // mittig, Breite kommt aus CSS
+    }
+
+    // ========== LOOKUPS ==========
+    const getTaskById = id => tasks.find(t => t.id === id);
+    const getBlockById = id => blocks.find(b => b.id === id);
+    const getDeadlineById = id => deadlines.find(d => d.id === id);
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // ========== PERSISTENZ ==========
+    function normalizeBlocks(list) {
+        return list.map(b => ({
+            ...b,
+            startDayIndex: b.startDayIndex !== undefined ? b.startDayIndex : b.startWeekIndex * DAYS_PER_WEEK,
+            endDayIndex: b.endDayIndex !== undefined ? b.endDayIndex : (b.endWeekIndex + 1) * DAYS_PER_WEEK - 1,
+            notes: b.notes || '',
+            milestone: b.milestone || false
+        }));
+    }
+
+    /** Alles, was zum Plan gehört (ohne die gerade gewählte Ansicht). */
+    const getPlan = () => ({
+        docId, planTitle, planAuthors,
+        tasks, blocks, deadlines,
+        nextTaskId, nextBlockId, nextDeadlineId,
+        startWeek, startYear, WEEKS_COUNT,
+        freeRanges, weekLabelMode, schoolWeekStart
+    });
+
+    function applyPlan(data) {
+        docId = data.docId || newDocId();
+        planTitle = data.planTitle || '';
+        planAuthors = data.planAuthors || '';
+        tasks = data.tasks || [];
+        blocks = normalizeBlocks(data.blocks || []);
+        deadlines = data.deadlines || [];
+        nextTaskId = data.nextTaskId || 1;
+        nextBlockId = data.nextBlockId || 1;
+        nextDeadlineId = data.nextDeadlineId || 1;
+        startWeek = data.startWeek || 1;
+        startYear = data.startYear || 2025;
+        WEEKS_COUNT = data.WEEKS_COUNT || 12;
+        freeRanges = readFreeRanges(data) || [];
+        weekLabelMode = data.weekLabelMode || 'kw';
+        schoolWeekStart = data.schoolWeekStart || null;
+    }
+
+    // Verlauf: jeder gespeicherte Stand des Plans, damit sich alles zurücknehmen lässt
+    const HISTORY_LIMIT = 50;
+    let undoStack = [];
+    let redoStack = [];
+    let currentPlan = null;
+
+    function writeStorage() {
+        try {
+            storage.set('projectPlanner', JSON.stringify({ ...getPlan(), viewMode, dayViewOffset }));
+        } catch (error) {
+            tell('Der Plan konnte nicht im Browser gespeichert werden. Bitte über Menü, Plan speichern sichern.');
+        }
+    }
+
+    function saveToLocalStorage() {
+        const plan = JSON.stringify(getPlan());
+        if (currentPlan !== null && plan !== currentPlan) {
+            undoStack.push(currentPlan);
+            if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+            redoStack = [];
+        }
+        currentPlan = plan;
+        writeStorage();
+        updateHistoryButtons();
+        scheduleFileSave();
+    }
+
+    function stepHistory(from, to) {
+        if (!from.length || gesture) return;
+        to.push(currentPlan);
+        currentPlan = from.pop();
+        applyPlan(JSON.parse(currentPlan));
+        dayViewOffset = Math.max(0, Math.min(dayViewOffset, WEEKS_COUNT - DAY_VIEW_WEEKS));
+        writeStorage();
+        updateHistoryButtons();
+        scheduleFileSave();
+        render();
+    }
+
+    const undo = () => stepHistory(undoStack, redoStack);
+    const redo = () => stepHistory(redoStack, undoStack);
+
+    function updateHistoryButtons() {
+        document.getElementById('undoBtn').disabled = !undoStack.length;
+        document.getElementById('redoBtn').disabled = !redoStack.length;
+    }
+
+    function loadFromLocalStorage() {
+        const saved = storage.get('projectPlanner');
+        if (!saved) return false;
+        const data = JSON.parse(saved);
+        applyPlan(data);
+        viewMode = data.viewMode || 'weeks';
+        dayViewOffset = data.dayViewOffset || 0;
+        return true;
+    }
+
+    /** Beispiel: Projektarbeit im Projektunterricht, Januar bis April 2027 (Ferien Kanton Thurgau). */
+    function loadExampleData() {
+        planTitle = 'Seifenkiste';
+        planAuthors = 'Lena und Tim';
+        startWeek = 1;
+        startYear = 2027;
+        WEEKS_COUNT = 14;
+        dayViewOffset = 0;
+        schoolWeekStart = 18;
+        weekLabelMode = 'sw-kw';
+        freeRanges = [
+            { name: 'Sportferien', start: '2027-02-01', end: '2027-02-07' },
+            { name: 'Frühlingsferien', start: '2027-03-26', end: '2027-04-11' }
+        ];
+
+        tasks = ['Planung', 'Recherche', 'Bau', 'Dokumentation', 'Präsentation']
+            .map((name, i) => ({ id: i + 1, name }));
+
+        const block = (id, taskId, startDayIndex, endDayIndex, title, color, notes = '', milestone = false) =>
+            ({ id, taskId, startDayIndex, endDayIndex, title, color: COLORS[color], notes, milestone });
+        blocks = [
+            block(1, 1, 0, 11, 'Idee und Skizze', 0, 'Thema wählen, Team bilden, erste Skizze zeichnen'),
+            block(2, 1, 14, 25, 'Materialliste', 0, 'Holz, Räder, Lenkung, Bremse, Kosten schätzen'),
+            block(3, 2, 7, 25, 'Wie fährt sie schnell?', 6, 'Reibung, Gewicht, Radgrösse vergleichen'),
+            block(4, 3, 14, 25, 'Modell bauen', 2, 'Kleines Modell im Massstab 1:10'),
+            block(5, 3, 35, 60, 'Seifenkiste bauen', 2, 'Rahmen, Achsen, Lenkung, Bremse', true),
+            block(6, 3, 63, 74, 'Testen', 7, 'Bremsweg und Zeit messen, verbessern'),
+            block(7, 4, 7, 25, 'Arbeitsjournal', 4, 'Nach jeder Lektion kurz nachführen'),
+            block(8, 4, 42, 74, 'Bericht schreiben', 4, 'Einleitung, Bauanleitung, Messungen, Rückblick'),
+            block(9, 5, 56, 79, 'Plakat und Vortrag', 5, 'Vortrag vor einer anderen Gruppe üben')
+        ];
+
+        // ALPEN-Angaben: Schritte [Text, Lektionen, erledigt], Puffer, Wichtigkeit, wer, gebraucht, Rückblick.
+        // Stand etwa Projektmitte: Vorarbeiten erledigt, Bau läuft, Abschluss geplant.
+        const plan = (id, steps, buffer, priority, who, actual = null, review = '') => {
+            const target = blocks.find(b => b.id === id);
+            target.alpen = {
+                steps: steps.map(([text, lessons, done]) => ({ text, lessons, done: !!done })),
+                buffer, priority, who, actual, review
+            };
+            target.done = actual !== null;
+        };
+        plan(1, [['Ideen sammeln', 1, 1], ['Thema und Team festlegen', 0.5, 1], ['Skizze mit Massen zeichnen', 1.5, 1]],
+            2, 'muss', 'Lena und Tim', 4, 'Die Skizze war gut. Nächstes Mal schreiben wir die Masse von Anfang an dazu.');
+        plan(2, [['Teile aus der Skizze auflisten', 1, 1], ['Preise vergleichen', 1, 1], ['Liste mit der Lehrperson besprechen', 0.5, 1]],
+            1.5, 'muss', 'Tim', 5, 'Preise suchen dauerte länger als gedacht. Wir teilen das nächstes Mal auf.');
+        plan(3, [['Drei gute Quellen finden', 1, 1], ['Versuch: grosse und kleine Räder', 2, 1], ['Ergebnisse in eine Tabelle eintragen', 1, 1]],
+            2.5, 'soll', 'Lena', 6, 'Der Versuch hat viel gebracht. Wir messen nächstes Mal dreimal statt einmal.');
+        plan(4, [['Masse im Massstab 1:10 umrechnen', 1, 1], ['Teile aus Karton ausschneiden', 1, 1], ['Modell zusammenkleben', 1, 1]],
+            2, 'soll', 'Lena und Tim', 5, 'Am Modell sahen wir, dass die Lenkung zu eng war. Das hat uns beim Bau geholfen.');
+        plan(5, [['Holz zusägen', 2, 1], ['Rahmen schrauben', 2, 1], ['Achsen und Räder montieren', 2], ['Lenkung einbauen', 2], ['Bremse einbauen', 1]],
+            6, 'muss', 'Lena und Tim');
+        plan(6, [['Teststrecke absperren', 0.5], ['Bremsweg dreimal messen', 1], ['Zeit für 20 Meter messen', 1], ['Verbesserungen umsetzen', 1.5]],
+            2.5, 'muss', 'Lena und Tim');
+        plan(7, [['Vorlage einrichten', 0.5, 1], ['Einträge nach jeder Lektion', 2, 1], ['Fotos einfügen', 0.5, 1]],
+            2, 'muss', 'Tim', 3, 'Kurze Einträge gleich am Schluss der Lektion gingen am besten.');
+        plan(8, [['Gliederung festlegen', 0.5, 1], ['Einleitung schreiben', 1], ['Bauanleitung mit Fotos', 2], ['Messungen auswerten', 1.5], ['Rückblick schreiben', 1], ['Gegenlesen lassen', 0.5]],
+            4.5, 'muss', 'Lena');
+        plan(9, [['Plakat gestalten', 2], ['Stichwortkarten schreiben', 1], ['Vortrag aufteilen', 0.5], ['Zweimal üben und Zeit stoppen', 1]],
+            3, 'muss', 'Lena und Tim');
+
+        const deadline = (id, taskId, dayIndex, title, reminder, notes = '') =>
+            ({ id, taskId, date: dayIndexToDateString(dayIndex), title, reminder, notes });
+        deadlines = [
+            deadline(1, 1, 11, 'Projektvertrag abgeben', 3),
+            deadline(2, 3, 70, 'Erste Testfahrt', 5, 'Helm mitnehmen'),
+            deadline(3, 4, 74, 'Bericht abgeben', 7),
+            deadline(4, 5, 80, 'Projektpräsentation', 7, 'Eltern sind eingeladen')
+        ];
+        nextTaskId = tasks.length + 1;
+        nextBlockId = blocks.length + 1;
+        nextDeadlineId = deadlines.length + 1;
+        exampleContent = planContent();
+    }
+
+    // ========== TASKS ==========
+    let lastTaskMove = 0; // schnelles Klicken auf ▲/▼ soll nicht als Doppelklick auf den Namen zählen
+
+    function moveTask(taskId, direction) {
+        lastTaskMove = Date.now();
+        const i = tasks.findIndex(t => t.id === taskId);
+        const j = i + direction;
+        if (i === -1 || j < 0 || j >= tasks.length) return;
+        [tasks[i], tasks[j]] = [tasks[j], tasks[i]];
+        saveToLocalStorage();
+        render();
+    }
+
+    async function deleteTask(taskId, event) {
+        if (event) event.stopPropagation();
+        if (!await ask('Bereich wirklich löschen? Alle zugehörigen Aufgaben und Deadlines werden ebenfalls gelöscht.', 'Löschen')) return;
+
+        tasks = tasks.filter(t => t.id !== taskId);
+        blocks = blocks.filter(b => b.taskId !== taskId);
+        deadlines = deadlines.filter(d => d.taskId !== taskId);
+        saveToLocalStorage();
+        render();
+    }
+
+    // ========== RENDERING ==========
+    let remindersHidden = false;
+
+    /** Zeigt Deadlines, deren Erinnerung begonnen hat und die noch nicht vorbei sind. */
+    function renderReminders() {
+        const now = new Date();
+        const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const due = deadlines
+            .filter(d => Number.isInteger(d.reminder))
+            .map(d => ({ deadline: d, days: Math.round((Date.parse(d.date + 'T00:00:00Z') - today) / MS_PER_DAY) }))
+            .filter(({ deadline, days }) => days >= 0 && days <= deadline.reminder)
+            .sort((a, b) => a.days - b.days);
+        const list = document.getElementById('reminderList');
+        list.innerHTML = '';
+        due.forEach(({ deadline, days }) => {
+            const button = document.createElement('button');
+            const when = days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`;
+            button.textContent = `${deadline.title}, ${when}`;
+            button.addEventListener('click', () => openDeadlineModal(deadline.id));
+            list.appendChild(button);
+        });
+        document.getElementById('reminderBar').classList.toggle('active', due.length > 0 && !remindersHidden);
+    }
+
+    function renderPlanTitle() {
+        document.getElementById('planTitleText').textContent = planTitle || 'Projektplaner';
+        document.getElementById('planAuthorsText').textContent = planAuthors;
+        document.title = [planTitle, planAuthors].filter(Boolean).join(', ') || 'Projektplaner';
+    }
+
+    function openPlanModal() {
+        const title = document.getElementById('planTitleInput');
+        const authors = document.getElementById('planAuthorsInput');
+        title.value = planTitle;
+        authors.value = planAuthors;
+        document.getElementById('planForm').onsubmit = e => {
+            e.preventDefault();
+            planTitle = title.value.trim();
+            planAuthors = authors.value.trim();
+            saveToLocalStorage();
+            render();
+            closeModal('planModal');
+        };
+        openModal('planModal');
+        if (touchMode) return;
+        title.focus();
+        title.select();
+    }
+
+    function render() {
+        renderPlanTitle();
+        renderReminders();
+        renderTaskList();
+        renderWeekGrid();
+        renderBlocks();
+        renderDeadlines();
+        updateDayNavigation();
+    }
+
+    function renderTaskList() {
+        const taskList = document.getElementById('taskList');
+        taskList.innerHTML = '';
+
+        tasks.forEach(task => {
+            const row = document.createElement('div');
+            row.className = 'task-row';
+            row.dataset.taskId = task.id;
+            row.innerHTML = `
+                <span class="task-name">${escapeHtml(task.name)}</span>
+                <div class="task-actions">
+                    <span class="task-action-btn" onclick="moveTask(${task.id}, -1)" title="Nach oben"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></span>
+                    <span class="task-action-btn" onclick="moveTask(${task.id}, 1)" title="Nach unten"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></span>
+                    <span class="task-action-btn task-delete" onclick="deleteTask(${task.id}, event)" title="Löschen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></span>
+                </div>`;
+            row.title = 'Doppelklick zum Umbenennen';
+            row.addEventListener('dblclick', e => {
+                if (!e.target.closest('.task-actions') && Date.now() - lastTaskMove > 600) openTaskModal(task.id);
+            });
+            row.addEventListener('click', () => { if (touchMode) openTaskModal(task.id); });
+            taskList.appendChild(row);
+        });
+
+        const addButton = document.createElement('button');
+        addButton.id = 'newTaskBtn';
+        addButton.className = 'add-task';
+        addButton.textContent = '+ Bereich';
+        addButton.addEventListener('click', () => openTaskModal());
+        taskList.appendChild(addButton);
+    }
+
+    /** Gelbe Fläche für freie Tage in einer Wochenzelle (Kopf und Datenzeile identisch). */
+    function paintWeekCell(cell, weekIndex, ranges) {
+        for (let day = 0; day < DAYS_PER_WEEK; day++) {
+            const isFree = d => d < DAYS_PER_WEEK && !!findFree(ranges, weekIndex * DAYS_PER_WEEK + d);
+            if (!isFree(day)) continue;
+            // zusammenhängende Tage als eine Fläche, Wochenende etwas dunkler
+            const isWeekend = day >= 5;
+            let end = day + 1;
+            while (isFree(end) && (end >= 5) === isWeekend) end++;
+            const marker = document.createElement('div');
+            marker.style.cssText =
+                `position:absolute;top:0;bottom:0;pointer-events:none;` +
+                `left:${(day / DAYS_PER_WEEK) * 100}%;width:${((end - day) / DAYS_PER_WEEK) * 100}%;` +
+                `background:${isWeekend ? '#fde047' : '#fef08a'};`;
+            cell.appendChild(marker);
+            day = end - 1;
+        }
+    }
+
+    /** Ferien-/Wochenend-Optik für eine Tageszelle. */
+    function paintDayCell(cell, cellIndex, ranges) {
+        const absoluteDayIndex = dayViewOffset * DAYS_PER_WEEK + cellIndex;
+        const dayOfWeek = absoluteDayIndex % DAYS_PER_WEEK;
+        if (findFree(ranges, absoluteDayIndex)) cell.classList.add('holiday');
+        if (dayOfWeek >= 5) cell.classList.add('weekend');
+        if (dayOfWeek === 6) cell.classList.add('week-separator');
+    }
+
+    /** Name eines freien Zeitraums als ein Balken über alle seine Tage. */
+    function renderFreeLabels(ranges) {
+        const header = document.getElementById('weekHeader');
+        const cells = [...header.querySelectorAll('.week-cell-header')];
+        const line = header.querySelector('.week-dates');
+        if (!line) return;
+        const cellWidth = getCellSize();
+        const top = line.getBoundingClientRect().top - header.getBoundingClientRect().top;
+        const totalWidth = cellWidth * cells.length;
+        let previousRight = 0;
+
+        ranges.forEach(({ range, from, to }) => {
+            const visible = getVisibleRange(from, to);
+            if (!range.name || !visible.isVisible) return;
+            const left = dayIndexToX(visible.visibleStartDay, cellWidth);
+            const width = dayIndexToX(visible.visibleEndDay + 1, cellWidth) - left;
+
+            const label = document.createElement('div');
+            label.className = 'free-label';
+            label.textContent = range.name;
+            label.style.top = `${top}px`;
+            header.appendChild(label);
+
+            let labelWidth = width, labelLeft = left;
+            if (viewMode === 'weeks') {
+                // schmale Zeiträume: Balken wird so breit wie der Name, bleibt aber in der Fläche
+                labelWidth = Math.max(width, Math.ceil(label.getBoundingClientRect().width));
+                labelLeft = Math.max(previousRight, Math.min(totalWidth - labelWidth, left + (width - labelWidth) / 2));
+                labelWidth = Math.min(labelWidth, totalWidth - labelLeft);
+                previousRight = labelLeft + labelWidth + 2;
+            } else {
+                label.classList.add('wrap');
+            }
+            label.style.left = `${labelLeft}px`;
+            label.style.width = `${labelWidth}px`;
+
+            // Jahr bzw. KW unter dem Balken ausblenden
+            cells.forEach((cell, i) => {
+                if ((i + 1) * cellWidth > labelLeft + 1 && i * cellWidth < labelLeft + labelWidth - 1) {
+                    cell.querySelector('.week-dates').style.visibility = 'hidden';
+                }
+            });
+        });
+    }
+
+    function renderWeekGrid() {
+        const weekHeader = document.getElementById('weekHeader');
+        const weekRows = document.getElementById('weekRows');
+        const totalCells = getTotalCells();
+        const ranges = getFreeRanges();
+
+        // --- Header ---
+        weekHeader.innerHTML = '';
+        for (let i = 0; i < totalCells; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'week-cell-header';
+            cell.dataset.cellIndex = i;
+
+            let labelHtml;
+            if (viewMode === 'weeks') {
+                paintWeekCell(cell, i, ranges);
+                const label = getWeekDisplay(i);
+                cell.title = `${label.text}, ${label.year}`;
+                labelHtml = `<span class="week-number">${label.main}</span>` +
+                    (weekLabelMode.includes('-') ? `<span class="week-sub">${label.sub ? `(${label.sub})` : '&nbsp;'}</span>` : '') +
+                    `<span class="week-dates">${label.year}</span>`;
+            } else {
+                paintDayCell(cell, i, ranges);
+                const label = dayIndexToLabel(dayViewOffset * DAYS_PER_WEEK + i);
+                labelHtml = `<span class="week-number">${label.day}</span><span class="week-dates">${label.week.main}${weekLabelMode.includes('-') ? `<br>${label.week.sub ? `(${label.week.sub})` : '&nbsp;'}` : ''}</span>`;
+            }
+
+            const firstDay = viewMode === 'weeks' ? i * DAYS_PER_WEEK : dayViewOffset * DAYS_PER_WEEK + i;
+            const lastDay = viewMode === 'weeks' ? firstDay + 6 : firstDay;
+            const names = ranges.filter(r => r.from <= lastDay && r.to >= firstDay).map(({ range }) =>
+                `${range.name || 'Frei'}: ${formatDate(range.start)}${range.end > range.start ? ` bis ${formatDate(range.end)}` : ''}`);
+            cell.title = [cell.title, ...names].filter(Boolean).join('\n');
+            const labelDiv = document.createElement('div');
+            labelDiv.className = 'cell-label';
+            labelDiv.innerHTML = labelHtml;
+            cell.appendChild(labelDiv);
+
+            cell.addEventListener('contextmenu', handleHeaderContextMenu);
+            weekHeader.appendChild(cell);
+        }
+
+        // --- Datenzeilen ---
+        weekRows.innerHTML = '';
+        tasks.forEach(task => {
+            const row = document.createElement('div');
+            row.className = 'week-row';
+            row.dataset.taskId = task.id;
+
+            for (let i = 0; i < totalCells; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'week-cell';
+                cell.dataset.taskId = task.id;
+                cell.dataset.cellIndex = i;
+
+                if (viewMode === 'weeks') {
+                    paintWeekCell(cell, i, ranges);
+                } else {
+                    paintDayCell(cell, i, ranges);
+                }
+
+                cell.addEventListener('dblclick', handleCellDoubleClick);
+                row.appendChild(cell);
+            }
+            weekRows.appendChild(row);
+        });
+
+        if (!tasks.length) {
+            const hint = document.createElement('p');
+            hint.className = 'empty-hint';
+            hint.textContent = 'Noch leer. Beginne links mit «+ Bereich», zum Beispiel Planung, Bau oder Präsentation.';
+            weekRows.appendChild(hint);
+        }
+
+        renderFreeLabels(ranges);
+    }
+
+    /** Stand der Schritte auf dem Balken, zum Beispiel 2/5, oder ein Haken. */
+    function blockProgress(block) {
+        if (block.done) return '<span class="block-progress" title="Erledigt"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>';
+        const steps = (block.alpen && block.alpen.steps) || [];
+        if (!steps.length) return '';
+        const done = steps.filter(step => step.done).length;
+        return `<span class="block-progress" title="${done} von ${steps.length} Schritten erledigt">${done}/${steps.length}</span>`;
+    }
+
+    function renderBlocks() {
+        const weekRows = document.getElementById('weekRows');
+        weekRows.querySelectorAll('.block').forEach(el => el.remove());
+
+        const cellWidth = getCellSize();
+
+        // 1. Durchgang: sichtbare Blöcke sammeln
+        const visible = [];
+        blocks.forEach(block => {
+            const taskIndex = tasks.findIndex(t => t.id === block.taskId);
+            if (taskIndex === -1) return;
+
+            const range = getVisibleRange(block.startDayIndex, block.endDayIndex);
+            if (!range.isVisible) return;
+
+            visible.push({ block, taskIndex, range });
+        });
+
+        // 2. Durchgang: Überlappungen innerhalb desselben Tasks markieren
+        const overlapping = new Set();
+        for (let i = 0; i < visible.length; i++) {
+            for (let j = i + 1; j < visible.length; j++) {
+                const a = visible[i], b = visible[j];
+                if (a.block.taskId !== b.block.taskId) continue;
+                if (a.block.startDayIndex <= b.block.endDayIndex &&
+                    b.block.startDayIndex <= a.block.endDayIndex) {
+                    overlapping.add(a.block.id);
+                    overlapping.add(b.block.id);
+                }
+            }
+        }
+
+        // 3. Durchgang: rendern
+        visible.forEach(({ block, taskIndex, range }, index) => {
+            const el = document.createElement('div');
+            el.className = 'block';
+            el.dataset.blockId = block.id;
+            el.style.setProperty('--c', block.color);
+
+            if (range.clippedLeft) el.classList.add('clipped-left');
+            if (range.clippedRight) el.classList.add('clipped-right');
+            if (overlapping.has(block.id)) el.classList.add('overlapping');
+            if (block.done) el.classList.add('done');
+
+            // spätere Blöcke liegen oben; Hover/Selected überschreiben das per CSS
+            el.style.zIndex = 20 + index;
+
+            el.innerHTML = `
+                <span class="block-clip-indicator left"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></span>
+                <span class="block-content">${escapeHtml(block.title)}${block.milestone ? ' <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>' : ''}</span>
+                ${blockProgress(block)}
+                <span class="block-clip-indicator right"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></span>`;
+
+            const geo = getBlockGeometry(range.visibleStartDay, range.visibleEndDay, taskIndex, cellWidth);
+            el.style.left = `${geo.left}px`;
+            el.style.width = `${geo.width}px`;
+            el.style.top = `${geo.top}px`;
+            // am Rand der Fläche rückt der Fingergriff nach innen
+            el.classList.toggle('at-start', geo.left < 1);
+            el.classList.toggle('at-end', geo.left + geo.width > cellWidth * getTotalCells() - 1);
+
+            ['left', 'right'].forEach(side => {
+                if (range[side === 'left' ? 'clippedLeft' : 'clippedRight']) return;
+                const handle = document.createElement('div');
+                handle.className = `block-resize-handle ${side}`;
+                handle.addEventListener('pointerdown', e => startGesture(e, 'resize', block, el, side));
+                el.appendChild(handle);
+            });
+
+            el.addEventListener('dblclick', e => {
+                e.stopPropagation();
+                openBlockModal(block.id);
+            });
+            el.addEventListener('click', e => handleBlockClick(e, block));
+            el.addEventListener('pointerdown', e => startGesture(e, 'block', block, el));
+
+            weekRows.appendChild(el);
+        });
+        refreshSelection();
+    }
+
+    function renderDeadlines() {
+        const weekRows = document.getElementById('weekRows');
+        weekRows.querySelectorAll('.deadline-marker').forEach(el => el.remove());
+
+        const cellWidth = getCellSize();
+
+        deadlines.forEach(deadline => {
+            const taskIndex = tasks.findIndex(t => t.id === deadline.taskId);
+            if (taskIndex === -1) return;
+
+            const dayIndex = dateStringToDayIndex(deadline.date);
+            const range = getVisibleRange(dayIndex, dayIndex);
+            if (!range.isVisible) return;
+
+            const marker = document.createElement('div');
+            marker.className = 'deadline-marker';
+            marker.dataset.deadlineId = deadline.id;
+
+            const geo = getDeadlineGeometry(dayIndex, taskIndex, cellWidth);
+            marker.style.left = `${geo.left}px`;
+            marker.style.top = `${geo.top}px`;
+            if (geo.width !== null) marker.style.width = `${geo.width}px`;
+
+            marker.innerHTML = `<div class="deadline-tooltip">${escapeHtml(deadline.title)}<br>${formatDate(deadline.date)}</div>`;
+
+            marker.addEventListener('click', e => {
+                e.stopPropagation();
+                openDeadlineModal(deadline.id);
+            });
+
+            marker.addEventListener('pointerdown', e => startGesture(e, 'deadline', deadline, marker));
+            weekRows.appendChild(marker);
+        });
+    }
+
+    // ========== EINGABEART ==========
+    // Hybridgeräte (Surface) wechseln laufend zwischen Finger, Stift und Maus,
+    // deshalb zählt immer die zuletzt benutzte Eingabe.
+    let touchMode = window.matchMedia('(any-pointer: coarse)').matches;
+
+    function setTouchMode(isTouch) {
+        touchMode = isTouch;
+        document.body.classList.toggle('touch', isTouch);
+        refreshSelection();
+    }
+
+    function trackPointerType(e) {
+        const isTouch = e.pointerType !== 'mouse';
+        if (isTouch !== touchMode) setTouchMode(isTouch);
+    }
+
+    // ========== AUSWAHL ==========
+    const selectedIds = new Set();
+    let multiSelect = false; // Finger: jedes Antippen fügt hinzu statt zu ersetzen
+
+    function refreshSelection() {
+        [...selectedIds].forEach(id => { if (!getBlockById(id)) selectedIds.delete(id); });
+        if (!selectedIds.size) multiSelect = false;
+        document.querySelectorAll('.block').forEach(el =>
+            el.classList.toggle('selected', selectedIds.has(parseInt(el.dataset.blockId))));
+
+        const count = selectedIds.size;
+        document.body.classList.toggle('has-selection', count > 0);
+        document.getElementById('selectionBar').classList.toggle('active', count > 0);
+        document.getElementById('selectionInfo').textContent =
+            count === 1 ? getBlockById([...selectedIds][0]).title : `${count} Aufgaben`;
+        document.getElementById('selectionEdit').style.display = count === 1 ? '' : 'none';
+        document.getElementById('selectionMulti').classList.toggle('active', multiSelect);
+        document.getElementById('selectionMulti').textContent = multiSelect ? 'Weitere antippen' : 'Mehrere auswählen';
+        document.getElementById('selectionMulti').setAttribute('aria-pressed', multiSelect);
+    }
+
+    function clearSelection() {
+        selectedIds.clear();
+        refreshSelection();
+    }
+
+    function handleBlockClick(e, block) {
+        const toggle = e.shiftKey || (touchMode && multiSelect);
+        if (toggle) {
+            if (!selectedIds.delete(block.id)) selectedIds.add(block.id);
+        } else if (touchMode || !selectedIds.has(block.id)) {
+            selectedIds.clear();
+            selectedIds.add(block.id);
+        }
+        refreshSelection();
+    }
+
+    async function deleteSelected() {
+        const count = selectedIds.size;
+        if (!count || !await ask(count === 1 ? 'Aufgabe wirklich löschen?' : `${count} Aufgaben wirklich löschen?`, 'Löschen')) return;
+        blocks = blocks.filter(b => !selectedIds.has(b.id));
+        saveToLocalStorage();
+        render();
+    }
+
+    // ========== ZIEHEN (Maus, Finger und Stift über Pointer Events) ==========
+    const HOLD_MS = 350;        // so lange halten, bis ein Finger zieht statt scrollt
+    const TOUCH_SLOP = 10;      // erlaubtes Zittern beim Halten
+    const MOUSE_SLOP = 4;
+    const EDGE_SIZE = 40;       // Randzone für automatisches Scrollen
+
+    let gesture = null;
+    let suppressClick = false;
+
+    /** Position -> Koordinaten im Grid (inkl. Scroll). */
+    function getGridPoint(clientX, clientY) {
+        const scroller = document.getElementById('weekGridScroll');
+        const rect = scroller.getBoundingClientRect();
+        return {
+            x: clientX - rect.left + scroller.scrollLeft,
+            y: clientY - rect.top + scroller.scrollTop
+        };
+    }
+
+    function pointToTaskIndex(y) {
+        const index = Math.floor((y - ROW_HEIGHT) / ROW_HEIGHT);
+        return (index >= 0 && index < tasks.length) ? index : -1;
+    }
+
+    const getDayWidth = () => viewMode === 'weeks' ? getCellSize() / DAYS_PER_WEEK : getCellSize();
+
+    /** type: 'block' | 'deadline' | 'resize' */
+    function startGesture(e, type, item, el, side = null) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // Finger: Griffe gelten erst bei ausgewählter Aufgabe, sonst wird sie verschoben
+        if (type === 'resize' && e.pointerType !== 'mouse' && !selectedIds.has(item.id)) return;
+        if (gesture) return cancelGesture(); // zweiter Finger: Zoomen, nicht ziehen
+        gesture = {
+            type, item, el, side,
+            pointerId: e.pointerId,
+            isTouch: e.pointerType !== 'mouse',
+            startX: e.clientX, startY: e.clientY,
+            x: e.clientX, y: e.clientY,
+            active: false, target: null, timer: null, frame: null
+        };
+        if (type === 'resize') {
+            e.stopPropagation();
+            e.preventDefault();
+            activateGesture();
+        } else if (gesture.isTouch) {
+            gesture.timer = setTimeout(activateGesture, HOLD_MS);
+        }
+    }
+
+    function activateGesture() {
+        const g = gesture;
+        g.active = true;
+        g.originX = getGridPoint(g.startX, g.startY).x;
+        try { g.el.setPointerCapture(g.pointerId); } catch (err) { /* Zeiger schon weg */ }
+        document.body.classList.add(g.type === 'resize' ? 'resizing' : 'dragging');
+        if (g.type === 'block') {
+            // ausgewählte Aufgaben wandern gemeinsam mit
+            const together = selectedIds.has(g.item.id) ? blocks.filter(b => selectedIds.has(b.id)) : [g.item];
+            g.moving = together.map(block => ({
+                block,
+                el: document.querySelector(`.block[data-block-id="${block.id}"]`),
+                row: tasks.findIndex(t => t.id === block.taskId)
+            }));
+            g.moving.forEach(m => m.el && m.el.classList.add('dragging'));
+        } else if (g.type === 'deadline') {
+            g.el.classList.add('dragging');
+        }
+        if (g.isTouch && navigator.vibrate) navigator.vibrate(10);
+        g.frame = requestAnimationFrame(autoScroll);
+    }
+
+    function handlePointerMove(e) {
+        const g = gesture;
+        if (!g || e.pointerId !== g.pointerId) return;
+        g.x = e.clientX;
+        g.y = e.clientY;
+        if (!g.active) {
+            const distance = Math.hypot(g.x - g.startX, g.y - g.startY);
+            if (g.isTouch) {
+                if (distance > TOUCH_SLOP) cancelGesture(); // Wischen = Scrollen
+                return;
+            }
+            if (distance < MOUSE_SLOP) return;
+            activateGesture();
+        }
+        updateGesture();
+    }
+
+    function updateGesture() {
+        const g = gesture;
+        const point = getGridPoint(g.x, g.y);
+        const dayDelta = Math.round((point.x - g.originX) / getDayWidth());
+        const maxDay = WEEKS_COUNT * DAYS_PER_WEEK - 1;
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+        if (g.type === 'resize') {
+            let { startDayIndex: start, endDayIndex: end, taskId } = g.item;
+            if (g.side === 'left') start = clamp(start + dayDelta, Math.min(0, start), end);
+            else end = clamp(end + dayDelta, start, Math.max(maxDay, end));
+            g.target = { start, end };
+            placeBlock(g.el, start, end, tasks.findIndex(t => t.id === taskId));
+            return;
+        }
+
+        const taskIndex = pointToTaskIndex(point.y);
+        if (taskIndex === -1) return;
+        const taskId = tasks[taskIndex].id;
+
+        if (g.type === 'block') {
+            // Verschiebung seit dem Anfassen -> die Aufgabe bleibt unter Maus oder Finger.
+            // Die Grenzen gelten für die ganze Gruppe, damit die Abstände erhalten bleiben.
+            const starts = g.moving.map(m => m.block.startDayIndex);
+            const rows = g.moving.map(m => m.row);
+            const days = clamp(dayDelta, Math.min(0, -Math.min(...starts)), Math.max(0, maxDay - Math.max(...starts)));
+            const rowDelta = clamp(taskIndex - tasks.findIndex(t => t.id === g.item.taskId),
+                -Math.min(...rows), tasks.length - 1 - Math.max(...rows));
+            g.target = { days, rowDelta };
+            g.moving.forEach(({ block, el, row }) => {
+                if (el) placeBlock(el, block.startDayIndex + days, block.endDayIndex + days, row + rowDelta);
+            });
+        } else {
+            const viewStart = viewMode === 'days' ? dayViewOffset * DAYS_PER_WEEK : 0;
+            const viewEnd = viewMode === 'days' ? Math.min(viewStart + DAY_VIEW_CELLS - 1, maxDay) : maxDay;
+            const day = clamp(dateStringToDayIndex(g.item.date) + dayDelta, viewStart, viewEnd);
+            g.target = { date: dayIndexToDateString(day), taskId };
+            // exakt dieselbe Geometrie wie beim Render -> kein Springen beim Loslassen
+            const geo = getDeadlineGeometry(day, taskIndex, getCellSize());
+            g.el.style.left = `${geo.left}px`;
+            g.el.style.top = `${geo.top}px`;
+        }
+    }
+
+    function placeBlock(el, startDay, endDay, taskIndex) {
+        const range = getVisibleRange(startDay, endDay);
+        el.style.visibility = range.isVisible ? '' : 'hidden';
+        if (!range.isVisible) return;
+        const geo = getBlockGeometry(range.visibleStartDay, range.visibleEndDay, taskIndex, getCellSize());
+        el.style.left = `${geo.left}px`;
+        el.style.width = `${geo.width}px`;
+        el.style.top = `${geo.top}px`;
+    }
+
+    /** Scrollt weiter, solange beim Ziehen am Rand gehalten wird. */
+    function autoScroll() {
+        const g = gesture;
+        if (!g || !g.active) return;
+        const scroller = document.getElementById('weekGridScroll');
+        const rect = scroller.getBoundingClientRect();
+        const speed = (pos, min, max) =>
+            pos < min + EDGE_SIZE ? -8 : pos > max - EDGE_SIZE ? 8 : 0;
+        // erst nach echter Bewegung, damit blosses Halten am Rand nichts verschiebt
+        if (Math.hypot(g.x - g.startX, g.y - g.startY) > TOUCH_SLOP) {
+            const left = scroller.scrollLeft, top = scroller.scrollTop;
+            scroller.scrollLeft += speed(g.x, rect.left, rect.right);
+            if (g.type !== 'resize') scroller.scrollTop += speed(g.y, rect.top + ROW_HEIGHT, rect.bottom);
+            if (scroller.scrollLeft !== left || scroller.scrollTop !== top) updateGesture();
+        }
+        g.frame = requestAnimationFrame(autoScroll);
+    }
+
+    function endGesture() {
+        const g = gesture;
+        gesture = null;
+        clearTimeout(g.timer);
+        cancelAnimationFrame(g.frame);
+        document.body.classList.remove('dragging', 'resizing');
+        document.querySelectorAll('.block.dragging, .deadline-marker.dragging').forEach(el => el.classList.remove('dragging'));
+        return g;
+    }
+
+    function cancelGesture() {
+        if (!gesture) return;
+        if (endGesture().active) render();
+    }
+
+    function handlePointerUp(e) {
+        if (!gesture || e.pointerId !== gesture.pointerId) return;
+        const { active, type, item, target, moving } = endGesture();
+        if (!active || !target) return;
+
+        suppressClick = true; // das Loslassen ist kein Antippen
+        setTimeout(() => suppressClick = false, 50);
+
+        if (type === 'resize') {
+            item.startDayIndex = target.start;
+            item.endDayIndex = target.end;
+        } else if (type === 'deadline') {
+            item.date = target.date;
+            item.taskId = target.taskId;
+        } else {
+            moving.forEach(({ block, row }) => {
+                block.startDayIndex += target.days;
+                block.endDayIndex += target.days;
+                block.taskId = tasks[row + target.rowDelta].id;
+            });
+        }
+        saveToLocalStorage();
+        render();
+    }
+
+    /** Langes Drücken per Finger: Kopfzeile = Ferien, freie Stelle = einfügen (iOS kennt keinen Rechtsklick). */
+    function initLongPress() {
+        let press = null;
+        let fired = false;
+        const stop = () => { if (press) clearTimeout(press.timer); press = null; };
+        document.getElementById('weekGridContainer').addEventListener('pointerdown', e => {
+            const cell = e.target.closest('.week-cell-header, .week-cell');
+            if (e.pointerType === 'mouse' || !cell) return;
+            if (press) return stop();
+            const { clientX: x, clientY: y } = e;
+            press = {
+                x, y,
+                timer: setTimeout(() => {
+                    press = null;
+                    fired = true;
+                    if (navigator.vibrate) navigator.vibrate(10);
+                    if (cell.classList.contains('week-cell-header')) openHolidayModal(x, y);
+                    else openInsertMenu(x, y);
+                }, 500)
+            };
+        });
+        document.addEventListener('pointermove', e => {
+            if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > TOUCH_SLOP) stop();
+        });
+        const release = () => {
+            stop();
+            if (!fired) return;
+            fired = false;
+            suppressClick = true; // das Loslassen darf das Menü nicht gleich wieder schliessen
+            setTimeout(() => suppressClick = false, 50);
+        };
+        document.addEventListener('pointerup', release);
+        document.addEventListener('pointercancel', release);
+
+        document.getElementById('weekRows').addEventListener('contextmenu', e => {
+            e.preventDefault();
+            openInsertMenu(e.clientX, e.clientY);
+        });
+        document.addEventListener('pointerdown', e => { if (!e.target.closest('#insertMenu')) closeInsertMenu(); });
+        document.getElementById('insertMenu').addEventListener('click', closeInsertMenu);
+        document.getElementById('weekGridScroll').addEventListener('scroll', closeInsertMenu);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInsertMenu(); });
+    }
+
+    function initGestures() {
+        document.addEventListener('pointerdown', trackPointerType, true);
+        document.addEventListener('pointermove', e => { if (!gesture) trackPointerType(e); }, true);
+        document.addEventListener('pointermove', handlePointerMove);
+        document.addEventListener('pointerup', handlePointerUp);
+        document.addEventListener('pointercancel', cancelGesture);
+        // Während des Ziehens darf der Browser nicht scrollen
+        document.addEventListener('touchmove', e => {
+            if (gesture && gesture.active && e.cancelable) e.preventDefault();
+        }, { passive: false });
+        document.addEventListener('click', e => {
+            if (!suppressClick) return;
+            suppressClick = false;
+            e.stopPropagation();
+            e.preventDefault();
+        }, true);
+        // Langes Drücken löst sonst zusätzlich das Kontextmenü des Browsers aus
+        document.getElementById('weekGridContainer').addEventListener('contextmenu', e => {
+            if (!touchMode) return;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
+        // Klick neben die Auswahl hebt sie auf, egal wo (Fenster liegen ausserhalb und zählen nicht)
+        document.querySelector('.app-container').addEventListener('click', e => {
+            const keep = e.composedPath().some(el => el.matches && el.matches('.block, .selection-bar'));
+            if (!keep && selectedIds.size) clearSelection();
+        });
+        document.addEventListener('keydown', e => { if (e.key !== 'Escape') return;
+            if (gesture) cancelGesture();
+            else if (!document.querySelector('.modal-overlay.active')) clearSelection(); });
+        initLongPress();
+
+        const on = (id, handler) => document.getElementById(id).addEventListener('click', handler);
+        on('selectionEdit', () => openBlockModal([...selectedIds][0]));
+        on('selectionMulti', () => { multiSelect = !multiSelect; refreshSelection(); });
+        on('selectionDelete', deleteSelected);
+        on('selectionClose', clearSelection);
+        setTouchMode(touchMode);
+    }
+
+    // ========== ZELLEN-INTERAKTION ==========
+    function handleCellDoubleClick(e) {
+        const taskId = parseInt(e.currentTarget.dataset.taskId);
+        const cellIndex = parseInt(e.currentTarget.dataset.cellIndex);
+        const dayIndex = viewMode === 'weeks'
+            ? cellIndex * DAYS_PER_WEEK
+            : dayViewOffset * DAYS_PER_WEEK + cellIndex;
+        openBlockModal(null, taskId, dayIndex);
+    }
+
+    /** Kleines Menü direkt im Zeitplan: neue Aufgabe oder Deadline an dieser Stelle. */
+    function openInsertMenu(clientX, clientY) {
+        const point = getGridPoint(clientX, clientY);
+        const task = tasks[pointToTaskIndex(point.y)];
+        const offset = viewMode === 'days' ? dayViewOffset * DAYS_PER_WEEK : 0;
+        const day = offset + Math.floor(point.x / getDayWidth());
+        if (!task || day < 0 || day >= WEEKS_COUNT * DAYS_PER_WEEK) return;
+        const date = dayIndexToDateString(day);
+        const weekStart = day - day % DAYS_PER_WEEK;
+
+        document.getElementById('insertInfo').textContent =
+            `${task.name}, ` + (viewMode === 'weeks'
+                ? getWeekDisplay(Math.floor(day / DAYS_PER_WEEK)).text
+                : `${DAY_NAMES[day % DAYS_PER_WEEK]} ${formatDate(date)}`);
+        document.getElementById('insertBlock').onclick = () =>
+            openBlockModal(null, task.id, viewMode === 'weeks' ? weekStart : day);
+        document.getElementById('insertDeadline').onclick = () => openDeadlineModal(null, task.id, date);
+
+        const menu = document.getElementById('insertMenu');
+        menu.classList.add('active');
+        menu.style.left = `${Math.max(8, Math.min(clientX, window.innerWidth - menu.offsetWidth - 8))}px`;
+        menu.style.top = `${Math.max(8, Math.min(clientY, window.innerHeight - menu.offsetHeight - 8))}px`;
+    }
+
+    const closeInsertMenu = () => document.getElementById('insertMenu').classList.remove('active');
+
+    function handleHeaderContextMenu(e) {
+        e.preventDefault();
+        openHolidayModal(e.clientX, e.clientY);
+    }
+
+    /** Freien Zeitraum anlegen, benennen, ändern oder entfernen. */
+    function openHolidayModal(clientX, clientY) {
+        const offset = viewMode === 'days' ? dayViewOffset * DAYS_PER_WEEK : 0;
+        const day = offset + Math.floor(getGridPoint(clientX, clientY).x / getDayWidth());
+        const weekStart = day - day % DAYS_PER_WEEK;
+        const ranges = getFreeRanges();
+        // genau getroffen, sonst in der Wochenansicht der erste Zeitraum dieser Woche
+        const hit = findFree(ranges, day) ||
+            (viewMode === 'weeks' && ranges.find(r => r.from <= weekStart + 6 && r.to >= weekStart));
+        const existing = hit ? hit.range : null;
+
+        const name = document.getElementById('holidayName');
+        const start = document.getElementById('holidayStart');
+        const end = document.getElementById('holidayEnd');
+        document.getElementById('holidayModalTitle').textContent = existing ? 'Freie Zeit bearbeiten' : 'Neue freie Zeit';
+        document.getElementById('holidayDelete').style.display = existing ? '' : 'none';
+        name.value = existing ? existing.name : '';
+        start.value = existing ? existing.start : dayIndexToDateString(viewMode === 'weeks' ? weekStart : day);
+        end.value = existing ? existing.end : dayIndexToDateString(viewMode === 'weeks' ? weekStart + 6 : day);
+        end.min = start.value;
+        start.onchange = () => {
+            end.min = start.value;
+            if (end.value < start.value) end.value = start.value;
+        };
+
+        const finish = () => {
+            saveToLocalStorage();
+            render();
+            closeModal('holidayModal');
+        };
+        document.getElementById('holidayForm').onsubmit = e => {
+            e.preventDefault();
+            const range = { name: name.value.trim(), start: start.value, end: end.value };
+            // Was ganz im Zeitraum liegt, geht darin auf
+            freeRanges = freeRanges.filter(r => r !== existing && !(r.start >= range.start && r.end <= range.end));
+            freeRanges.push(range);
+            finish();
+        };
+        document.getElementById('holidayDelete').onclick = () => {
+            freeRanges = freeRanges.filter(r => r !== existing);
+            finish();
+        };
+        openModal('holidayModal');
+        if (touchMode) return; // Bildschirmtastatur erst bei Bedarf
+        name.focus();
+        name.select();
+    }
+
+    // ========== MODALS ==========
+    function fillTaskSelect(selectId, selectedTaskId) {
+        const select = document.getElementById(selectId);
+        select.innerHTML = '';
+        tasks.forEach(task => {
+            const option = document.createElement('option');
+            option.value = task.id;
+            option.textContent = task.name;
+            option.selected = task.id === selectedTaskId;
+            select.appendChild(option);
+        });
+    }
+
+    /** Wochenauswahl mit KW-Beschriftung; Wert bleibt der Wochen-Index. */
+    function fillWeekSelect(selectId, selectedWeek) {
+        const select = document.getElementById(selectId);
+        select.innerHTML = '';
+        const count = Math.max(WEEKS_COUNT, selectedWeek + 1);
+        for (let i = Math.min(0, selectedWeek); i < count; i++) {
+            const label = getWeekDisplay(i);
+            select.add(new Option(label.text.includes('(') ? `${label.text}, ${label.year}` : `${label.text} (${label.year})`, i, false, i === selectedWeek));
+        }
+    }
+
+    function showBlockTab(name) {
+        ['Basics', 'Alpen'].forEach(tab => {
+            document.getElementById('panel' + tab).classList.toggle('active', tab === name);
+            document.getElementById('tab' + tab).setAttribute('aria-selected', tab === name);
+        });
+    }
+
+    const readNumber = id => {
+        const value = parseFloat(document.getElementById(id).value);
+        return Number.isFinite(value) && value >= 0 ? value : null;
+    };
+    const lessons = n => `${String(Math.round(n * 10) / 10).replace('.', ',')} ${n === 1 ? 'Lektion' : 'Lektionen'}`;
+
+    function addStep(step = { text: '', lessons: null, done: false }, focus = false) {
+        const row = document.createElement('div');
+        row.className = 'step-row';
+        row.innerHTML = `
+            <input type="checkbox" class="step-done" aria-label="Schritt erledigt">
+            <input type="text" class="step-text" maxlength="120" placeholder="Schritt" aria-label="Schritt" autocomplete="off">
+            <input type="number" class="step-lessons" min="0" step="0.5" placeholder="Lekt." aria-label="Geschätzte Lektionen">
+            <button type="button" class="step-remove" aria-label="Schritt entfernen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>`;
+        const text = row.querySelector('.step-text');
+        row.querySelector('.step-done').checked = !!step.done;
+        text.value = step.text;
+        row.querySelector('.step-lessons').value = step.lessons ?? '';
+        row.querySelector('.step-remove').addEventListener('click', () => { row.remove(); updateAlpen(); });
+        // Enter springt zum nächsten Schritt, statt das Fenster zu speichern
+        row.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !e.target.matches('.step-text, .step-lessons')) return;
+            e.preventDefault();
+            const next = row.nextElementSibling;
+            next ? next.querySelector('.step-text').focus() : addStep(undefined, true);
+        });
+        document.getElementById('stepList').appendChild(row);
+        if (focus) text.focus();
+    }
+
+    const readSteps = () => [...document.querySelectorAll('#stepList .step-row')].map(row => {
+        const value = parseFloat(row.querySelector('.step-lessons').value);
+        return {
+            text: row.querySelector('.step-text').value.trim(),
+            lessons: Number.isFinite(value) && value >= 0 ? value : null,
+            done: row.querySelector('.step-done').checked
+        };
+    }).filter(step => step.text || step.lessons !== null);
+
+    /** Rechnet Länge, Puffer und Vergleich laufend nach. */
+    function updateAlpen() {
+        const estimate = readSteps().reduce((sum, step) => sum + (step.lessons || 0), 0);
+        const buffer = readNumber('alpenBuffer');
+        const actual = readNumber('alpenActual');
+        const planned = estimate + (buffer || 0);
+        document.getElementById('alpenLength').textContent = estimate
+            ? `Alle Schritte zusammen: ${lessons(estimate)}.`
+            : 'Trage oben bei den Schritten die Lektionen ein, dann steht hier die Summe.';
+        // 60:40 = 60 % der Zeit verplanen, 40 % frei lassen
+        const suggestion = Math.round(estimate / 0.6 * 0.4 * 2) / 2;
+        const button = document.getElementById('bufferSuggest');
+        button.style.display = estimate && suggestion !== buffer ? '' : 'none';
+        button.textContent = `Vorschlag übernehmen: ${String(suggestion).replace('.', ',')} (Regel 60:40)`;
+        button.onclick = () => { document.getElementById('alpenBuffer').value = suggestion; updateAlpen(); };
+        document.getElementById('alpenTotal').textContent = planned ? `Mit Puffer geplant: ${lessons(planned)}.` : '';
+        const diff = actual === null || !planned ? null : actual - planned;
+        document.getElementById('alpenDiff').textContent = diff === null ? ''
+            : diff === 0 ? 'Genau wie geplant.'
+            : `${lessons(Math.abs(diff))} ${diff > 0 ? 'mehr' : 'weniger'} als geplant.`;
+    }
+
+    function fillAlpen(block) {
+        const alpen = (block && block.alpen) || {};
+        document.getElementById('stepList').innerHTML = '';
+        const steps = alpen.steps || [];
+        (steps.length ? steps : [undefined]).forEach(step => addStep(step));
+        document.getElementById('alpenBuffer').value = alpen.buffer ?? '';
+        document.getElementById('alpenPriority').value = alpen.priority || '';
+        document.getElementById('alpenWho').value = alpen.who || '';
+        document.getElementById('alpenActual').value = alpen.actual ?? '';
+        document.getElementById('alpenReview').value = alpen.review || '';
+        document.getElementById('blockDone').checked = !!(block && block.done);
+        updateAlpen();
+    }
+
+    const readAlpen = () => ({
+        steps: readSteps(),
+        buffer: readNumber('alpenBuffer'),
+        priority: document.getElementById('alpenPriority').value,
+        who: document.getElementById('alpenWho').value.trim(),
+        actual: readNumber('alpenActual'),
+        review: document.getElementById('alpenReview').value.trim()
+    });
+
+    function openBlockModal(blockId = null, taskId = null, dayIndex = 0) {
+        const block = blockId ? getBlockById(blockId) : null;
+        const isDayMode = viewMode === 'days';
+
+        document.getElementById('modalTitle').textContent = block ? 'Aufgabe bearbeiten' : 'Neue Aufgabe';
+        document.getElementById('deleteBlockBtn').style.display = block ? 'block' : 'none';
+
+        // Eingabefelder je nach Ansicht umschalten
+        ['weekInputGroup', 'weekInputGroup2'].forEach(id =>
+            document.getElementById(id).style.display = isDayMode ? 'none' : 'block');
+        ['dayInputGroup', 'dayInputGroup2'].forEach(id =>
+            document.getElementById(id).style.display = isDayMode ? 'block' : 'none');
+
+        const weekFields = ['blockStartWeek', 'blockEndWeek'];
+        const dayFields = ['blockStartDayWeek', 'blockStartDayDay', 'blockEndDayWeek', 'blockEndDayDay'];
+        weekFields.forEach(id => document.getElementById(id).required = !isDayMode);
+        dayFields.forEach(id => document.getElementById(id).required = isDayMode);
+
+        const startDay = block ? block.startDayIndex : dayIndex;
+        const endDay = block ? block.endDayIndex : dayIndex;
+
+        if (isDayMode) {
+            fillWeekSelect('blockStartDayWeek', Math.floor(startDay / DAYS_PER_WEEK));
+            document.getElementById('blockStartDayDay').value = startDay - Math.floor(startDay / DAYS_PER_WEEK) * DAYS_PER_WEEK;
+            fillWeekSelect('blockEndDayWeek', Math.floor(endDay / DAYS_PER_WEEK));
+            document.getElementById('blockEndDayDay').value = endDay - Math.floor(endDay / DAYS_PER_WEEK) * DAYS_PER_WEEK;
+        } else {
+            fillWeekSelect('blockStartWeek', Math.floor(startDay / DAYS_PER_WEEK));
+            fillWeekSelect('blockEndWeek', Math.floor(endDay / DAYS_PER_WEEK));
+        }
+
+        document.getElementById('blockTitle').value = block ? block.title : '';
+        fillAlpen(block);
+        showBlockTab(block ? 'Alpen' : 'Basics');
+        document.getElementById('blockNotes').value = block ? block.notes : '';
+        document.getElementById('blockMilestone').checked = block ? block.milestone : false;
+        fillTaskSelect('blockTask', block ? block.taskId : taskId);
+
+        const colorPicker = document.getElementById('colorPicker');
+        colorPicker.innerHTML = '';
+        COLORS.forEach((color, i) => {
+            const option = document.createElement('div');
+            option.className = 'color-option';
+            option.style.backgroundColor = color;
+            option.dataset.color = color;
+            if (block ? block.color === color : i === 0) option.classList.add('selected');
+            option.addEventListener('click', () => {
+                colorPicker.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+                option.classList.add('selected');
+            });
+            colorPicker.appendChild(option);
+        });
+
+        document.getElementById('blockForm').onsubmit = e => {
+            e.preventDefault();
+            saveBlock(blockId);
+        };
+        document.getElementById('deleteBlockBtn').onclick = async () => {
+            if (block && await ask('Aufgabe wirklich löschen?', 'Löschen')) {
+                blocks = blocks.filter(b => b.id !== blockId);
+                saveToLocalStorage();
+                render();
+                closeModal('blockModal');
+            }
+        };
+
+        openModal('blockModal');
+    }
+
+    function saveBlock(blockId) {
+        const value = id => parseInt(document.getElementById(id).value);
+        let startDayIndex, endDayIndex;
+
+        if (viewMode === 'days') {
+            const sw = value('blockStartDayWeek'), sd = value('blockStartDayDay');
+            const ew = value('blockEndDayWeek'), ed = value('blockEndDayDay');
+            if ([sw, sd, ew, ed].some(isNaN)) return tell('Bitte alle Felder korrekt ausfüllen!');
+            startDayIndex = sw * DAYS_PER_WEEK + sd;
+            endDayIndex = ew * DAYS_PER_WEEK + ed;
+        } else {
+            const sw = value('blockStartWeek'), ew = value('blockEndWeek');
+            if ([sw, ew].some(isNaN)) return tell('Bitte alle Felder korrekt ausfüllen!');
+            // Unveränderte Wochen behalten den genauen Tag, nur geänderte werden auf ganze Wochen gesetzt
+            const original = blockId ? getBlockById(blockId) : null;
+            const sameWeek = (day, week) => original && Math.floor(day / DAYS_PER_WEEK) === week;
+            startDayIndex = sameWeek(original?.startDayIndex, sw) ? original.startDayIndex : sw * DAYS_PER_WEEK;
+            endDayIndex = sameWeek(original?.endDayIndex, ew) ? original.endDayIndex : (ew + 1) * DAYS_PER_WEEK - 1;
+        }
+
+        if (endDayIndex < startDayIndex) return tell('Ende muss nach oder gleich dem Start sein!');
+
+        const selectedColor = document.querySelector('.color-option.selected');
+        const data = {
+            title: document.getElementById('blockTitle').value,
+            taskId: parseInt(document.getElementById('blockTask').value),
+            notes: document.getElementById('blockNotes').value,
+            milestone: document.getElementById('blockMilestone').checked,
+            color: selectedColor ? selectedColor.dataset.color : COLORS[0],
+            startDayIndex,
+            endDayIndex,
+            alpen: readAlpen(),
+            done: document.getElementById('blockDone').checked
+        };
+
+        const block = blockId ? getBlockById(blockId) : null;
+        if (block) {
+            Object.assign(block, data);
+        } else {
+            blocks.push({ id: nextBlockId++, ...data });
+        }
+
+        saveToLocalStorage();
+        render();
+        closeModal('blockModal');
+    }
+
+    function openDeadlineModal(deadlineId = null, taskId = null, date = '') {
+        const deadline = deadlineId ? getDeadlineById(deadlineId) : null;
+
+        document.getElementById('deadlineModalTitle').textContent = deadline ? 'Deadline bearbeiten' : 'Neue Deadline';
+        document.getElementById('deleteDeadlineBtn').style.display = deadline ? 'block' : 'none';
+        document.getElementById('deadlineTitle').value = deadline ? deadline.title : '';
+        document.getElementById('deadlineDate').value = deadline ? deadline.date : date;
+        document.getElementById('deadlineReminder').value = deadline ? deadline.reminder ?? '' : '';
+        document.getElementById('deadlineNotes').value = deadline ? deadline.notes : '';
+        fillTaskSelect('deadlineTask', deadline ? deadline.taskId : (taskId || (tasks[0] && tasks[0].id)));
+
+        document.getElementById('deadlineForm').onsubmit = e => {
+            e.preventDefault();
+            saveDeadline(deadlineId);
+        };
+        document.getElementById('deleteDeadlineBtn').onclick = async () => {
+            if (deadline && await ask('Deadline wirklich löschen?', 'Löschen')) {
+                deadlines = deadlines.filter(d => d.id !== deadlineId);
+                saveToLocalStorage();
+                render();
+                closeModal('deadlineModal');
+            }
+        };
+
+        openModal('deadlineModal');
+    }
+
+    function saveDeadline(deadlineId) {
+        const data = {
+            title: document.getElementById('deadlineTitle').value,
+            taskId: parseInt(document.getElementById('deadlineTask').value),
+            date: document.getElementById('deadlineDate').value,
+            reminder: document.getElementById('deadlineReminder').value === '' ? null : parseInt(document.getElementById('deadlineReminder').value),
+            notes: document.getElementById('deadlineNotes').value
+        };
+
+        const deadline = deadlineId ? getDeadlineById(deadlineId) : null;
+        if (deadline) {
+            Object.assign(deadline, data);
+        } else {
+            deadlines.push({ id: nextDeadlineId++, ...data });
+        }
+
+        saveToLocalStorage();
+        render();
+        closeModal('deadlineModal');
+    }
+
+    function openTaskModal(taskId = null) {
+        const task = taskId ? getTaskById(taskId) : null;
+        const input = document.getElementById('taskName');
+        document.getElementById('taskModalTitle').textContent = task ? 'Bereich bearbeiten' : 'Neuer Bereich';
+        document.getElementById('taskSubmitBtn').textContent = task ? 'Speichern' : 'Erstellen';
+        input.value = task ? task.name : '';
+        document.getElementById('taskForm').onsubmit = e => {
+            e.preventDefault();
+            const name = input.value.trim();
+            if (!name) return tell('Bitte einen Namen eingeben!');
+            if (task) {
+                task.name = name;
+            } else {
+                tasks.push({ id: nextTaskId++, name });
+            }
+            saveToLocalStorage();
+            render();
+            closeModal('taskModal');
+        };
+        document.getElementById('taskTools').classList.toggle('active', !!task);
+        document.getElementById('deleteTaskBtn').style.display = task ? '' : 'none';
+        const updateTools = () => {
+            const index = tasks.indexOf(task);
+            document.getElementById('taskUpBtn').disabled = index <= 0;
+            document.getElementById('taskDownBtn').disabled = index === tasks.length - 1;
+        };
+        document.getElementById('taskUpBtn').onclick = () => { moveTask(taskId, -1); updateTools(); };
+        document.getElementById('taskDownBtn').onclick = () => { moveTask(taskId, 1); updateTools(); };
+        document.getElementById('deleteTaskBtn').onclick = async () => {
+            await deleteTask(taskId);
+            if (!getTaskById(taskId)) closeModal('taskModal');
+        };
+        updateTools();
+
+        openModal('taskModal');
+        // Beim Antippen nicht gleich die Bildschirmtastatur öffnen
+        if (task && touchMode) return;
+        input.focus();
+        input.select();
+    }
+
+    /** Startnummer nur zeigen und verlangen, wenn Schulwochen angezeigt werden. */
+    function updateSchoolWeekField() {
+        const needed = document.getElementById('weekLabelSelect').value !== 'kw';
+        document.getElementById('schoolWeekGroup').style.display = needed ? '' : 'none';
+        document.getElementById('settingsSchoolWeek').required = needed;
+    }
+
+    function openSettingsModal() {
+        document.getElementById('settingsStartWeek').value = startWeek;
+        document.getElementById('settingsStartYear').value = startYear;
+        document.getElementById('settingsWeeksCount').value = WEEKS_COUNT;
+        document.getElementById('weekLabelSelect').value = weekLabelMode;
+        document.getElementById('settingsSchoolWeek').value = schoolWeekStart || '';
+        updateSchoolWeekField();
+        openModal('settingsModal');
+    }
+
+    function saveSettings() {
+        const newStartWeek = parseInt(document.getElementById('settingsStartWeek').value);
+        const newStartYear = parseInt(document.getElementById('settingsStartYear').value);
+        const newWeeksCount = parseInt(document.getElementById('settingsWeeksCount').value);
+
+        if (isNaN(newStartWeek) || newStartWeek < 1 || newStartWeek > 53) return tell('Startwoche muss zwischen 1 und 53 liegen!');
+        if (isNaN(newStartYear) || newStartYear < 2020 || newStartYear > 2030) return tell('Startjahr muss zwischen 2020 und 2030 liegen!');
+        if (isNaN(newWeeksCount) || newWeeksCount < 4 || newWeeksCount > 52) return tell('Anzahl Wochen muss zwischen 4 und 52 liegen!');
+
+        weekLabelMode = document.getElementById('weekLabelSelect').value;
+        const newSchoolWeek = parseInt(document.getElementById('settingsSchoolWeek').value) || null;
+        const oldStart = getProjectStartDateUTC();
+        const oldSettings = [startWeek, startYear];
+        startWeek = newStartWeek;
+        startYear = newStartYear;
+        const shift = Math.round((getProjectStartDateUTC() - oldStart) / MS_PER_DAY);
+        if (shift && newSchoolWeek && newSchoolWeek === schoolWeekStart) {
+            // Startnummer der Schulwochen wandert mit, ausser sie wurde gerade von Hand geändert
+            [startWeek, startYear] = oldSettings;
+            let first = shift / DAYS_PER_WEEK;
+            while (getSchoolWeek(first) === null && first < shift / DAYS_PER_WEEK + 60) first++;
+            const moved = getSchoolWeek(first);
+            startWeek = newStartWeek;
+            startYear = newStartYear;
+            schoolWeekStart = Math.max(1, moved || newSchoolWeek);
+        } else {
+            schoolWeekStart = newSchoolWeek;
+        }
+        // Aufgaben behalten ihr Datum
+        blocks.forEach(block => {
+            block.startDayIndex -= shift;
+            block.endDayIndex -= shift;
+        });
+        WEEKS_COUNT = newWeeksCount;
+
+        if (dayViewOffset >= WEEKS_COUNT) dayViewOffset = 0;
+
+        saveToLocalStorage();
+        render();
+        closeModal('settingsModal');
+    }
+
+    const openModal = id => document.getElementById(id).classList.add('active');
+    const closeModal = id => document.getElementById(id).classList.remove('active');
+
+    // ========== ANSICHT ==========
+    function setViewMode(mode) {
+        viewMode = mode;
+        if (mode === 'days') dayViewOffset = 0;
+        document.body.classList.toggle('day-mode', mode === 'days');
+        document.getElementById('weekViewBtn').classList.toggle('active', mode === 'weeks');
+        document.getElementById('dayViewBtn').classList.toggle('active', mode === 'days');
+        saveToLocalStorage();
+        render();
+    }
+
+    function navigateDayView(direction) {
+        const maxOffset = Math.max(0, WEEKS_COUNT - DAY_VIEW_WEEKS);
+        dayViewOffset = Math.max(0, Math.min(maxOffset, dayViewOffset + direction));
+        saveToLocalStorage();
+        render();
+    }
+
+    function updateDayNavigation() {
+        const info = document.getElementById('dayNavInfo');
+        // Ferienwochen haben keine SW-Nummer, dort hilft die KW weiter
+        const shortLabel = index => {
+            const { main } = getWeekDisplay(index);
+            return main === 'Ferien' ? weekIndexToLabel(index).week : main;
+        };
+        info.textContent = `${shortLabel(dayViewOffset)} - ${shortLabel(dayViewOffset + 2)}`;
+        document.getElementById('dayNavPrev').disabled = dayViewOffset === 0;
+        document.getElementById('dayNavNext').disabled = dayViewOffset + DAY_VIEW_WEEKS >= WEEKS_COUNT;
+    }
+
+    // ========== PLANDATEI: AUTOMATISCH SPEICHERN ==========
+    // Edge und Chrome dürfen nach Erlaubnis direkt in eine Datei schreiben. Liegt sie im
+    // OneDrive-Ordner, lädt OneDrive sie hoch. Andere Browser laden stattdessen eine Kopie herunter.
+    const FILE_EXTENSION = '.projektplan'; // Inhalt ist JSON, ältere Exporte (.json) lassen sich weiterhin öffnen
+    const SAVE_DELAY = 800;
+    const canLinkFiles = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+
+    // Verbindungen nach docId. So schreibt ein neuer oder anderer Plan nie in die Datei des vorherigen,
+    // und nach «Rückgängig» zum alten Plan gilt wieder dessen Datei.
+    const links = new Map();
+
+    const filePlan = () => ({
+        planTitle, planAuthors,
+        tasks, blocks, deadlines,
+        startWeek, startYear, WEEKS_COUNT, freeRanges,
+        weekLabelMode, schoolWeekStart
+    });
+    const planContent = () => JSON.stringify(filePlan());
+
+    function parsePlan(text) {
+        try {
+            const data = JSON.parse(text);
+            return data && Array.isArray(data.tasks) ? data : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    /** Merkt sich Dateiverbindungen über das Schliessen hinaus (localStorage kann keine Datei-Zugriffe speichern). */
+    const linkStore = {
+        run(mode, action) {
+            return new Promise((resolve, reject) => {
+                const open = indexedDB.open('projektplaner', 1);
+                open.onupgradeneeded = () => open.result.createObjectStore('links', { keyPath: 'docId' });
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                    const db = open.result;
+                    const tx = db.transaction('links', mode);
+                    const request = action(tx.objectStore('links'));
+                    tx.oncomplete = () => { db.close(); resolve(request.result); };
+                    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+                };
+            });
+        },
+        async put(link) {
+            const { docId, handle, fileText, localText } = link;
+            try { await this.run('readwrite', s => s.put({ docId, handle, fileText, localText })); } catch (error) { /* nur Komfort */ }
+        },
+        async get(id) {
+            try { return await this.run('readonly', s => s.get(id)); } catch (error) { return null; }
+        }
+    };
+
+    function addLink(handle, fileText, localText) {
+        const link = { docId, handle, fileText, localText, wanted: localText, state: 'saved', timer: null, busy: false };
+        links.set(docId, link);
+        return link;
+    }
+
+    function setLinkState(link, state) {
+        link.state = state;
+        updateSaveStatus();
+    }
+
+    function updateSaveStatus() {
+        const link = links.get(docId);
+        const button = document.getElementById('saveStatus');
+        let text, attention = false;
+        if (link) {
+            text = {
+                saved: `Gespeichert in ${link.handle.name}`,
+                pending: 'Speichert …',
+                paused: 'Automatisches Speichern fortsetzen',
+                conflict: 'Nicht gespeichert: Datei wurde anderswo geändert',
+                error: link.retries <= 5 ? 'Nicht gespeichert, versuche es nochmals …' : 'Nicht gespeichert: Datei neu wählen'
+            }[link.state];
+            attention = ['paused', 'conflict', 'error'].includes(link.state);
+        } else if (!storage.works) {
+            text = 'Vorschau, wird nicht gespeichert';
+        } else {
+            text = canLinkFiles ? 'Nur in diesem Browser. Als Datei speichern' : 'In diesem Browser gespeichert';
+        }
+        button.textContent = text;
+        button.title = link ? link.handle.name : text;
+        button.classList.toggle('attention', attention);
+        document.getElementById('lastExport').textContent = text;
+    }
+
+    /** Nach jeder Änderung: kurz warten, dann in die Datei schreiben. */
+    function scheduleFileSave() {
+        const link = links.get(docId);
+        if (link) {
+            const content = planContent();
+            link.wanted = content;
+            clearTimeout(link.timer);
+            if (content === link.localText && !link.busy) {
+                if (link.state === 'pending') link.state = 'saved';
+            } else if (['saved', 'pending', 'error'].includes(link.state)) {
+                link.state = 'pending';
+                link.timer = setTimeout(() => writeLink(link), SAVE_DELAY);
+            }
+        }
+        updateSaveStatus();
+    }
+
+    async function writeLink(link, overwrite = false) {
+        clearTimeout(link.timer);
+        if (link.busy) { link.again = true; return; }
+        link.busy = true;
+        link.again = false;
+        try {
+            if (await link.handle.queryPermission({ mode: 'readwrite' }) !== 'granted') {
+                setLinkState(link, 'paused');
+                return;
+            }
+            if (!overwrite) {
+                const text = await (await link.handle.getFile()).text();
+                if (text !== link.fileText) {
+                    // jemand anderes oder ein anderes Gerät hat gespeichert: nicht überschreiben
+                    setLinkState(link, 'conflict');
+                    return;
+                }
+            }
+            const content = link.wanted;
+            const text = JSON.stringify(JSON.parse(content), null, 2);
+            const writable = await link.handle.createWritable();
+            await writable.write(text);
+            await writable.close();
+            link.fileText = text;
+            link.localText = content;
+            link.retries = 0;
+            await linkStore.put(link);
+            setLinkState(link, link.wanted === content ? 'saved' : 'pending');
+        } catch (error) {
+            // OneDrive sperrt eine Datei manchmal kurz: selbst nochmals versuchen
+            link.retries = (link.retries || 0) + 1;
+            link.again = false;
+            setLinkState(link, 'error');
+            if (link.retries <= 5) link.timer = setTimeout(() => writeLink(link, overwrite), 3000);
+        } finally {
+            link.busy = false;
+            if (link.state === 'conflict') resolveConflict(link);
+            else if (link.again || link.state === 'pending') writeLink(link);
+        }
+    }
+
+    async function resolveConflict(link) {
+        if (link.docId !== docId || closeAsk) return;
+        const answer = await ask(
+            `«${link.handle.name}» wurde inzwischen an einem anderen Ort geändert. Welche Fassung soll gelten?`,
+            'Fassung aus der Datei', false, 'Meine Fassung');
+        if (answer === true) await reloadFromFile(link);
+        else if (answer === false) await writeLink(link, true);
+    }
+
+    /** Holt den Stand aus der Datei. «Rückgängig» bringt den vorherigen zurück. */
+    async function reloadFromFile(link) {
+        try {
+            const text = await (await link.handle.getFile()).text();
+            const data = parsePlan(text);
+            if (!data) throw new Error('kein Plan');
+            if (link.docId !== docId) return;
+            takePlanData(data);
+            link.fileText = text;
+            link.localText = link.wanted = planContent();
+            link.state = 'saved';
+            saveToLocalStorage();
+            render();
+            await linkStore.put(link);
+        } catch (error) {
+            setLinkState(link, 'error');
+        }
+    }
+
+    /** Gleicht mit der Datei ab: beim Öffnen und wenn man zum Planer zurückkehrt. */
+    async function syncWithFile() {
+        const link = links.get(docId);
+        if (!link || link.busy || !['saved', 'pending'].includes(link.state)) return;
+        if (document.querySelector('.modal-overlay.active') || gesture) return;
+        try {
+            if (await link.handle.queryPermission({ mode: 'readwrite' }) !== 'granted') return setLinkState(link, 'paused');
+            const text = await (await link.handle.getFile()).text();
+            if (link.busy || link.docId !== docId) return;
+            const localChanged = planContent() !== link.localText;
+            if (text === link.fileText) {
+                if (localChanged) scheduleFileSave();
+            } else if (localChanged) {
+                setLinkState(link, 'conflict');
+                resolveConflict(link);
+            } else {
+                await reloadFromFile(link);
+            }
+        } catch (error) {
+            setLinkState(link, 'error');
+        }
+    }
+
+    async function resumeLink(link) {
+        const permission = await link.handle.requestPermission({ mode: 'readwrite' }).catch(() => 'prompt');
+        if (permission !== 'granted') return setLinkState(link, 'paused');
+        link.state = 'saved';
+        await syncWithFile();
+        updateSaveStatus();
+    }
+
+    /** Beim Start: Datei vom letzten Mal wieder verbinden. */
+    async function restoreLink() {
+        if (!canLinkFiles) return;
+        const id = docId;
+        const saved = await linkStore.get(id);
+        if (!saved || id !== docId || links.has(id)) return;
+        const link = addLink(saved.handle, saved.fileText, saved.localText);
+        const permission = await link.handle.queryPermission({ mode: 'readwrite' });
+        if (permission === 'granted') return syncWithFile();
+        setLinkState(link, 'paused');
+        const go = await ask(`Weiterarbeiten an «${link.handle.name}»? Der Browser fragt danach, ob der Planer die Datei bearbeiten darf.`,
+            'Weiterarbeiten', false, 'Später');
+        if (go) await resumeLink(link);
+    }
+
+    /** Dateiname aus Titel und Namen, ohne Zeichen, die Windows oder OneDrive nicht erlauben. */
+    const suggestedFileName = () => ([planTitle, planAuthors]
+        .map(text => text.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60))
+        .filter(Boolean).join('_') || 'Projektplan');
+
+    function downloadCopy() {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(filePlan(), null, 2)], { type: 'application/octet-stream' }));
+        const a = document.createElement('a');
+        a.href = url;
+        const now = new Date();
+        const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+        a.download = `${suggestedFileName()}_${today}${FILE_EXTENSION}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function savePlanAs() {
+        if (!canLinkFiles) return downloadCopy();
+        const id = docId;
+        let handle;
+        try {
+            handle = await window.showSaveFilePicker({
+                id: 'projektplan',
+                suggestedName: suggestedFileName() + FILE_EXTENSION,
+                types: [{ description: 'Projektplan', accept: { 'application/x-projektplan': [FILE_EXTENSION] } }]
+            });
+        } catch (error) {
+            if (error.name !== 'AbortError') downloadCopy(); // in Vorschauen gesperrt
+            return;
+        }
+        if (id !== docId) return;
+        const link = addLink(handle, null, null);
+        link.wanted = planContent();
+        link.state = 'pending';
+        updateSaveStatus();
+        await writeLink(link, true);
+    }
+
+    /** Speichern wie in Word: verbundene Datei sofort schreiben, sonst Ort wählen. */
+    async function savePlan() {
+        const link = links.get(docId);
+        if (!link) return savePlanAs();
+        if (link.state === 'paused') return resumeLink(link);
+        if (link.state === 'conflict') return resolveConflict(link);
+        link.wanted = planContent();
+        await writeLink(link);
+        if (link.state === 'error') await savePlanAs();
+    }
+
+    /** Ist der jetzige Plan sonst nirgends gesichert, vor dem Ersetzen fragen. */
+    async function mayReplacePlan() {
+        const link = links.get(docId);
+        const hasContent = tasks.length || blocks.length || deadlines.length;
+        if (!hasContent || planContent() === exampleContent) return true;
+        if (link && ['saved', 'pending'].includes(link.state)) {
+            if (link.state === 'pending') writeLink(link);
+            return true;
+        }
+        return ask('Der jetzige Plan ist nicht in einer Datei gespeichert und wird ersetzt. Willst du ihn behalten, wähle Abbrechen und dann Menü, Plan speichern.', 'Ersetzen');
+    }
+
+    async function openPlan() {
+        if (!await mayReplacePlan()) return;
+        if (!canLinkFiles) return document.getElementById('importFileInput').click();
+        let handle;
+        try {
+            [handle] = await window.showOpenFilePicker({
+                id: 'projektplan',
+                types: [{ description: 'Projektplan', accept: { 'application/x-projektplan': [FILE_EXTENSION, '.json'] } }]
+            });
+        } catch (error) {
+            if (error.name !== 'AbortError') document.getElementById('importFileInput').click();
+            return;
+        }
+        await openPlanFile(await handle.getFile(), handle);
+    }
+
+    /** Lädt eine Datei als eigenes Dokument und verbindet sie, wenn der Browser das kann. */
+    async function openPlanFile(file, handle = null) {
+        const text = await file.text();
+        const data = parsePlan(text);
+        if (!data) {
+            tell(`«${file.name}» ist kein Projektplan. Wähle eine Datei mit der Endung ${FILE_EXTENSION}.`);
+            return;
+        }
+        docId = newDocId();
+        takePlanData(data);
+        closeModal('welcomeModal');
+        saveToLocalStorage();
+        render();
+        if (!handle) return;
+        const link = addLink(handle, text, planContent());
+        await linkStore.put(link);
+        await resumeLink(link);
+    }
+
+    /** Übernimmt gelesene Plandaten. Ältere Dateien ohne Einstellungen lassen die aktuellen stehen. */
+    function takePlanData(data) {
+        planTitle = data.planTitle || '';
+        planAuthors = data.planAuthors || '';
+        tasks = data.tasks || [];
+        blocks = normalizeBlocks(data.blocks || []);
+        deadlines = data.deadlines || [];
+        if (Number.isInteger(data.startWeek)) startWeek = data.startWeek;
+        if (Number.isInteger(data.startYear)) startYear = data.startYear;
+        if (Number.isInteger(data.WEEKS_COUNT)) WEEKS_COUNT = data.WEEKS_COUNT;
+        freeRanges = readFreeRanges(data) || freeRanges;
+        if (WEEK_LABEL_MODES.includes(data.weekLabelMode)) weekLabelMode = data.weekLabelMode;
+        if (Number.isInteger(data.schoolWeekStart)) schoolWeekStart = data.schoolWeekStart;
+        dayViewOffset = Math.max(0, Math.min(dayViewOffset, WEEKS_COUNT - DAY_VIEW_WEEKS));
+        selectedIds.clear();
+        nextTaskId = Math.max(0, ...tasks.map(t => t.id)) + 1;
+        nextBlockId = Math.max(0, ...blocks.map(b => b.id)) + 1;
+        nextDeadlineId = Math.max(0, ...deadlines.map(d => d.id)) + 1;
+    }
+
+    /** Leerer Plan für ein neues Projekt. Zeitraum, Ferien und Schulwochen bleiben. */
+    async function startEmptyPlan() {
+        if (!await mayReplacePlan()) return;
+        docId = newDocId();
+        planTitle = '';
+        planAuthors = '';
+        tasks = [];
+        blocks = [];
+        deadlines = [];
+        nextTaskId = nextBlockId = nextDeadlineId = 1;
+        selectedIds.clear();
+        closeModal('welcomeModal');
+        saveToLocalStorage();
+        render();
+        openPlanModal();
+    }
+
+    async function showExample() {
+        if (!await mayReplacePlan()) return;
+        docId = newDocId();
+        loadExampleData();
+        selectedIds.clear();
+        closeModal('welcomeModal');
+        saveToLocalStorage();
+        render();
+    }
+
+    function initPlanFile() {
+        window.addEventListener('focus', syncWithFile);
+        document.addEventListener('visibilitychange', () => {
+            const link = links.get(docId);
+            if (!document.hidden) syncWithFile();
+            else if (link && link.state === 'pending') writeLink(link);
+        });
+        // Plandatei auf den Planer ziehen
+        document.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+        document.addEventListener('drop', async e => {
+            const file = e.dataTransfer.files[0];
+            if (!file) return;
+            e.preventDefault();
+            const item = e.dataTransfer.items[0];
+            const wantsHandle = canLinkFiles && item && item.getAsFileSystemHandle ? item.getAsFileSystemHandle() : null;
+            const handle = await Promise.resolve(wantsHandle).catch(() => null);
+            if (await mayReplacePlan()) openPlanFile(file, handle && handle.kind === 'file' ? handle : null);
+        });
+        document.getElementById('importFileInput').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) openPlanFile(file);
+            e.target.value = '';
+        });
+        document.addEventListener('keydown', e => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+            const key = e.key.toLowerCase();
+            if (key !== 's' && key !== 'o') return;
+            e.preventDefault(); // sonst speichert der Browser die Webseite
+            if (document.querySelector('.modal-overlay.active')) return;
+            if (key === 'o') openPlan();
+            else e.shiftKey ? savePlanAs() : savePlan();
+        });
+    }
+
+    // ========== SPALTENBREITE ==========
+    function initColumnResize() {
+        const handle = document.getElementById('columnResizeHandle');
+        const taskColumn = document.querySelector('.task-column');
+        let isResizing = false, startX = 0, startWidth = 0;
+
+        handle.addEventListener('pointerdown', e => {
+            isResizing = true;
+            startX = e.clientX;
+            startWidth = taskColumn.offsetWidth;
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+            e.preventDefault();
+        });
+
+        document.addEventListener('pointermove', e => {
+            if (!isResizing) return;
+            const newWidth = Math.max(120, Math.min(500, startWidth + e.clientX - startX));
+            taskColumn.style.width = `${newWidth}px`;
+            document.documentElement.style.setProperty('--task-width', `${newWidth}px`);
+            requestAnimationFrame(render);
+        });
+
+        const stop = () => {
+            if (!isResizing) return;
+            isResizing = false;
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+            storage.set('taskColumnWidth', taskColumn.offsetWidth);
+        };
+        document.addEventListener('pointerup', stop);
+        document.addEventListener('pointercancel', stop);
+    }
+
+    function loadColumnWidth() {
+        const savedWidth = storage.get('taskColumnWidth');
+        if (!savedWidth) return;
+        document.querySelector('.task-column').style.width = `${savedWidth}px`;
+        document.documentElement.style.setProperty('--task-width', `${savedWidth}px`);
+    }
+
+    function syncScroll() {
+        const taskList = document.getElementById('taskList');
+        const grid = document.getElementById('weekGridScroll');
+        taskList.addEventListener('scroll', () => grid.scrollTop = taskList.scrollTop);
+        grid.addEventListener('scroll', () => taskList.scrollTop = grid.scrollTop);
+    }
+
+    // ========== EVENTS ==========
+    function initEventListeners() {
+        const on = (id, handler, event = 'click') =>
+            document.getElementById(id).addEventListener(event, handler);
+
+        on('weekViewBtn', () => setViewMode('weeks'));
+        on('dayViewBtn', () => setViewMode('days'));
+        on('weekLabelSelect', updateSchoolWeekField, 'change');
+        on('planTitleBtn', openPlanModal);
+        on('planInfoBtn', openPlanModal);
+        on('cancelPlanBtn', () => closeModal('planModal'));
+        on('undoBtn', undo);
+        on('reminderClose', () => { remindersHidden = true; render(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && !gesture) render(); });
+        on('redoBtn', redo);
+        on('dayNavPrev', () => navigateDayView(-1));
+        on('dayNavNext', () => navigateDayView(1));
+        on('newBlockBtn', () => {
+            if (!tasks.length) return tell('Lege zuerst einen Bereich an. Aufgaben gehören immer zu einem Bereich.');
+            openBlockModal(null, tasks[0].id, viewMode === 'days' ? dayViewOffset * DAYS_PER_WEEK : 0);
+        });
+        on('newDeadlineBtn', () => {
+            if (!tasks.length) return tell('Lege zuerst einen Bereich an. Deadlines gehören immer zu einem Bereich.');
+            openDeadlineModal();
+        });
+        on('settingsBtn', openSettingsModal);
+        on('newPlanBtn', startEmptyPlan);
+        on('openPlanBtn', openPlan);
+        on('savePlanBtn', savePlan);
+        on('savePlanAsBtn', savePlanAs);
+        document.getElementById('savePlanAsBtn').style.display = canLinkFiles ? '' : 'none';
+        on('saveStatus', savePlan);
+        on('resetBtn', showExample);
+        on('welcomeEmpty', startEmptyPlan);
+        on('welcomeOpen', openPlan);
+        on('welcomeExample', showExample);
+        on('helpBtn', () => document.getElementById('helpPanel').classList.toggle('active'));
+
+        on('tabBasics', () => showBlockTab('Basics'));
+        on('tabAlpen', () => showBlockTab('Alpen'));
+        on('addStepBtn', () => addStep(undefined, true));
+        on('panelAlpen', updateAlpen, 'input');
+        on('cancelBlockBtn', () => closeModal('blockModal'));
+        on('cancelTaskBtn', () => closeModal('taskModal'));
+        on('cancelDeadlineBtn', () => closeModal('deadlineModal'));
+        on('cancelHolidayBtn', () => closeModal('holidayModal'));
+        on('cancelSettingsBtn', () => closeModal('settingsModal'));
+
+        // Menü: schliesst nach Auswahl, Klick daneben oder Escape
+        const menu = document.getElementById('mainMenu');
+        const menuBtn = document.getElementById('menuBtn');
+        const toggleMenu = open => {
+            const rect = menuBtn.getBoundingClientRect();
+            menu.style.top = `${rect.bottom + 6}px`;
+            menu.style.right = `${Math.max(8, document.documentElement.clientWidth - rect.right)}px`;
+            menu.style.maxHeight = `calc(100vh - ${rect.bottom + 14}px)`;
+            menu.classList.toggle('active', open);
+            menuBtn.setAttribute('aria-expanded', open);
+        };
+        document.addEventListener('click', e => {
+            toggleMenu(menuBtn.contains(e.target) && !menu.classList.contains('active'));
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && menu.classList.contains('active')) { toggleMenu(false); menuBtn.focus(); }
+        });
+        window.addEventListener('resize', () => toggleMenu(false));
+
+        on('settingsForm', e => { e.preventDefault(); saveSettings(); }, 'submit');
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && closeAsk) { closeAsk(null); return; }
+            if (e.target.matches('input, textarea, select') || document.querySelector('.modal-overlay.active')) return;
+
+            if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+                const key = e.key.toLowerCase();
+                if (key === 'z' || key === 'y') {
+                    e.preventDefault();
+                    (key === 'y' || e.shiftKey) ? redo() : undo();
+                    return;
+                }
+            }
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault();
+                deleteSelected();
+            }
+            if (e.key === 'F1' || e.key === '?') {
+                e.preventDefault();
+                document.getElementById('helpPanel').classList.toggle('active');
+            }
+        });
+
+        window.addEventListener('resize', () => { if (!gesture) render(); });
+
+        syncScroll();
+        initColumnResize();
+        initGestures();
+    }
+
+    // Für die inline onclick-Handler in der Task-Liste
+    window.moveTask = moveTask;
+    window.deleteTask = deleteTask;
+
+    // ========== START ==========
+    function init() {
+        loadExampleData();
+        const isFirstStart = !loadFromLocalStorage();
+        if (!isFirstStart) saveToLocalStorage(); // beim ersten Start erst nach der Wahl speichern
+        // Browser bitten, die Daten bei Platzmangel nicht zu löschen
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        document.body.classList.toggle('day-mode', viewMode === 'days');
+        document.getElementById('weekViewBtn').classList.toggle('active', viewMode === 'weeks');
+        document.getElementById('dayViewBtn').classList.toggle('active', viewMode === 'days');
+
+        loadColumnWidth();
+        initEventListeners();
+        initPlanFile();
+        render();
+        updateSaveStatus();
+        if (isFirstStart) openModal('welcomeModal');
+        else restoreLink();
+    }
+
+    init();
+    </script>
+</body>
+</html>
