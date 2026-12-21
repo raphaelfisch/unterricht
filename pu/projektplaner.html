@@ -1189,7 +1189,7 @@
     <!-- Block Modal -->
     <div class="modal-overlay" id="blockModal">
         <div class="modal">
-            <h2 id="modalTitle">Aufgabe bearbeiten</h2>
+            <div class="modal-head"><h2 id="modalTitle">Aufgabe bearbeiten</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <form id="blockForm">
                 <div class="form-group">
                     <label for="blockTitle">Titel</label>
@@ -1339,7 +1339,7 @@
     <!-- Task Modal -->
     <div class="modal-overlay" id="taskModal">
         <div class="modal">
-            <h2 id="taskModalTitle">Neuer Bereich</h2>
+            <div class="modal-head"><h2 id="taskModalTitle">Neuer Bereich</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <form id="taskForm">
                 <div class="form-group">
                     <label for="taskName">Name</label>
@@ -1361,7 +1361,7 @@
     <!-- Deadline Modal -->
     <div class="modal-overlay" id="deadlineModal">
         <div class="modal">
-            <h2 id="deadlineModalTitle">Neue Deadline</h2>
+            <div class="modal-head"><h2 id="deadlineModalTitle">Neue Deadline</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <form id="deadlineForm">
                 <div class="form-group">
                     <label for="deadlineTitle">Titel</label>
@@ -1420,7 +1420,7 @@
     <!-- Titel und Namen -->
     <div class="modal-overlay" id="planModal">
         <div class="modal">
-            <h2 id="planModalTitle">Titel und Namen</h2>
+            <div class="modal-head"><h2 id="planModalTitle">Titel und Namen</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <form id="planForm">
                 <div class="form-group">
                     <label for="planTitleInput">Projekttitel</label>
@@ -1455,7 +1455,7 @@
     <!-- Ferien/Feiertag -->
     <div class="modal-overlay" id="holidayModal">
         <div class="modal">
-            <h2 id="holidayModalTitle"></h2>
+            <div class="modal-head"><h2 id="holidayModalTitle"></h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <form id="holidayForm">
                 <div class="form-group">
                     <label for="holidayName">Name (freiwillig)</label>
@@ -1485,7 +1485,7 @@
     <!-- Settings Modal -->
     <div class="modal-overlay" id="settingsModal">
         <div class="modal">
-            <h2>Einstellungen</h2>
+            <div class="modal-head"><h2>Einstellungen</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <form id="settingsForm">
                 <div class="date-pair">
                     <div class="form-group">
@@ -1526,7 +1526,7 @@
     <!-- Freie Tage -->
     <div class="modal-overlay" id="freeDaysModal">
         <div class="modal">
-            <div class="modal-head"><h2>Freie Tage</h2><button type="button" class="modal-close" data-close="freeDaysModal" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="modal-head"><h2>Freie Tage</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <div class="free-days" id="freeDaysList"></div>
             <div class="modal-actions">
                 <button type="button" class="btn" data-close="freeDaysModal">Schliessen</button>
@@ -1538,7 +1538,7 @@
     <!-- Hilfe -->
     <div class="modal-overlay" id="helpModal">
         <div class="modal help">
-            <div class="modal-head"><h2>Hilfe</h2><button type="button" class="modal-close" data-close="helpModal" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="modal-head"><h2>Hilfe</h2><button type="button" class="modal-close" aria-label="Schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <h3>Aufgaben</h3>
             <dl>
                 <dt>Neu</dt><dd><span class="only-mouse">«+ Aufgabe» oben, oder Doppelklick auf die Stelle im Plan</span><span class="only-touch">«+ Aufgabe» oben, oder lange auf die Stelle im Plan drücken</span></dd>
@@ -3577,8 +3577,33 @@
         closeModal('settingsModal');
     }
 
-    const openModal = id => document.getElementById(id).classList.add('active');
+    let modalChanged = false; // im offenen Fenster wurde etwas eingegeben
+    const openModal = id => {
+        modalChanged = false;
+        document.getElementById(id).classList.add('active');
+    };
     const closeModal = id => document.getElementById(id).classList.remove('active');
+
+    /** X, Escape und Klick daneben: in jedem Fenster gleich. Eingaben gehen dabei nie ungefragt verloren. */
+    async function dismissModal(overlay) {
+        if (!overlay) return;
+        if (modalChanged && !await ask('Deine Eingaben sind noch nicht gespeichert.', 'Verwerfen', false, 'Weiter bearbeiten')) return;
+        if (overlay.id === 'holidayModal') leaveFreeDays();
+        else closeModal(overlay.id);
+    }
+
+    function initModalClosing() {
+        document.querySelectorAll('.modal-overlay:not(#welcomeModal):not(#askModal)').forEach(overlay => {
+            let pressedOutside = false; // Text markieren und daneben loslassen schliesst nicht
+            overlay.addEventListener('pointerdown', e => pressedOutside = e.target === overlay);
+            overlay.addEventListener('click', e => {
+                if (e.target.closest('.modal-close') || (e.target === overlay && pressedOutside)) dismissModal(overlay);
+                else if (e.target.closest('.color-option, #panelAlpen button')) modalChanged = true;
+            });
+            overlay.addEventListener('input', () => modalChanged = true);
+            overlay.addEventListener('change', () => modalChanged = true);
+        });
+    }
 
     function openHelp() {
         openModal('helpModal');
@@ -4226,10 +4251,7 @@
         });
         document.querySelectorAll('[data-close]').forEach(button =>
             button.addEventListener('click', () => closeModal(button.dataset.close)));
-        // Fenster zum Nachschauen gehen auch mit einem Klick daneben zu
-        ['helpModal', 'freeDaysModal'].forEach(id => document.getElementById(id).addEventListener('click', e => {
-            if (e.target.id === id) closeModal(id);
-        }));
+        initModalClosing();
         on('cancelSettingsBtn', () => closeModal('settingsModal'));
 
         // Menü: schliesst nach Auswahl, Klick daneben oder Escape
@@ -4255,10 +4277,7 @@
 
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && closeAsk) { closeAsk(null); return; }
-            if (e.key === 'Escape') {
-                if (document.getElementById('holidayModal').classList.contains('active')) leaveFreeDays();
-                else ['helpModal', 'freeDaysModal', 'settingsModal'].forEach(closeModal);
-            }
+            if (e.key === 'Escape') dismissModal(document.querySelector('.modal-overlay.active:not(#welcomeModal)'));
             if (e.target.matches('input, textarea, select') || document.querySelector('.modal-overlay.active')) return;
 
             if ((e.ctrlKey || e.metaKey) && !e.altKey) {
