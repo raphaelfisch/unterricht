@@ -1307,20 +1307,19 @@
                         <span class="alpen-letter" aria-hidden="true">E</span>
                         <div>
                             <h3>Entscheiden</h3>
-                            <div class="date-pair">
-                                <div class="form-group">
-                                    <label for="alpenPriority">Wie wichtig?</label>
-                                    <select id="alpenPriority">
-                                        <option value="">Noch offen</option>
-                                        <option value="muss">Muss sein</option>
-                                        <option value="soll">Sollte sein</option>
-                                        <option value="kann">Kann sein</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label for="alpenWho">Wer macht es?</label>
-                                    <input type="text" id="alpenWho" maxlength="60" autocomplete="off">
-                                </div>
+                            <p>Was passiert mit dieser Aufgabe, wenn die Zeit knapp wird?</p>
+                            <div class="form-group">
+                                <label for="alpenPriority">Wie wichtig ist sie?</label>
+                                <select id="alpenPriority">
+                                    <option value="">Noch nicht entschieden</option>
+                                    <option value="muss">Muss: Ohne sie geht es nicht</option>
+                                    <option value="soll">Soll: Wichtig, darf aber kürzer sein</option>
+                                    <option value="kann">Kann: Nur, wenn Zeit übrig ist</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="alpenWho">Wer macht sie?</label>
+                                <input type="text" id="alpenWho" maxlength="60" autocomplete="off" placeholder="z.B. Lena">
                             </div>
                         </div>
                     </section>
