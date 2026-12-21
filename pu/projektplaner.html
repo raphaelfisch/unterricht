@@ -749,6 +749,10 @@
         .toolbar-buttons::-webkit-scrollbar-thumb { background: var(--board-line); }
         .title-row { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 16px; }
         .title-row h1 { min-width: 0; }
+        #homeLink { grid-column: 1; grid-row: 1; justify-self: start; display: grid; place-items: center; width: 40px; height: 40px; margin: -5px 0; border-radius: 6px; color: #e2f1ec; font-size: 21px; }
+        #homeLink[hidden] { display: none; }
+        #homeLink .icon { stroke-width: 1.5; }
+        #homeLink:hover { background: var(--board-line); }
         #planTitleBtn { display: flex; align-items: baseline; gap: 12px; max-width: 100%; padding: 2px 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
         #planTitleBtn:hover { background: var(--board-line); }
         #planTitleBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -792,7 +796,9 @@
         .main-menu .danger { color: #a9142b; }
         .main-menu hr { border: 0; border-top: 1px solid var(--border-color); margin: 6px 0; }
         @media (max-width: 760px) {
-            .title-row { display: block; }
+            .title-row { display: block; position: relative; }
+            #homeLink { position: absolute; left: 0; top: 0; margin: 0; }
+            #homeLink:not([hidden]) + h1 { margin-left: 44px; }
             .title-row .holiday-info { justify-content: center; margin-top: 4px; }
         }
         .toolbar .btn { background: transparent; border-color: transparent; color: #e2f1ec; }
@@ -880,6 +886,11 @@
         .help-panel li { font-size: 14px; }
         .help-panel .shortcut { font-family: inherit; font-weight: 600; font-size: 13px; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+        /* Heute: Woche oder Tag im Kopf dunkel hinterlegt, dazu ein Band im Plan */
+        .week-cell-header.today .week-number { width: fit-content; margin: 0 auto; padding: 0 6px; border-radius: 4px; background: var(--board); color: white; }
+        .today-band { position: absolute; top: 0; z-index: 10; background: rgba(23, 71, 79, .32); pointer-events: none; }
+        body.day-mode .today-band { background: rgba(23, 71, 79, .14); }
 
         .free-label {
             position: absolute;
@@ -1095,6 +1106,7 @@
         <symbol id="i-undo" viewBox="0 0 16 16"><path d="M6 3 2.5 6.5 6 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H6"/></symbol>
         <symbol id="i-redo" viewBox="0 0 16 16"><path d="m10 3 3.5 3.5L10 10M13 6.5H6.5a3.5 3.5 0 0 0 0 7H10"/></symbol>
         <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.5 3.5L13 4.5"/></symbol>
+        <symbol id="i-home" viewBox="0 0 16 16"><path d="M2 7.2 8 2.2l6 5M3.8 6.4v7h8.4v-7M6.6 13.2V9.8h2.8v3.4"/></symbol>
         <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
         <symbol id="i-star" viewBox="0 0 16 16"><path fill="currentColor" stroke-width="1" d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z"/></symbol>
     </svg>
@@ -1102,6 +1114,7 @@
         <!-- Toolbar -->
         <div class="toolbar">
             <div class="title-row">
+                <a id="homeLink" href="../index.html#pu" title="Zur Übersicht aller Tools" aria-label="Zur Übersicht aller Tools" hidden><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></a>
                 <h1><button id="planTitleBtn" title="Titel und Namen ändern"><span id="planTitleText">Projektplaner</span><span id="planAuthorsText"></span></button></h1>
                 <span class="holiday-info">
                     <span class="holiday-info-box"></span>
@@ -1760,11 +1773,22 @@
         return number;
     }
 
+    /** Heutiges Datum am Gerät als JJJJ-MM-TT. */
+    function localToday() {
+        const now = new Date();
+        return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    }
+
+    /** Tages-Index von heute, null wenn heute ausserhalb des Plans liegt. */
+    function todayIndex() {
+        const day = dateStringToDayIndex(localToday());
+        return day >= 0 && day < WEEKS_COUNT * DAYS_PER_WEEK ? day : null;
+    }
+
     /** Erster Tag für einen neuen Plan: diese Woche, am Wochenende und in den Ferien die nächste Schulwoche. */
     function defaultPlanStart() {
-        const now = new Date();
-        const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-        let monday = mondayOf([0, 6].includes(now.getDay()) ? addDays(today, 2) : today);
+        const today = localToday();
+        let monday = mondayOf([0, 6].includes(new Date().getDay()) ? addDays(today, 2) : today);
         while (isHolidayWeek(monday)) monday = addDays(monday, 7);
         return monday;
     }
@@ -2288,6 +2312,12 @@
 
             const firstDay = viewMode === 'weeks' ? i * DAYS_PER_WEEK : dayViewOffset * DAYS_PER_WEEK + i;
             const lastDay = viewMode === 'weeks' ? firstDay + 6 : firstDay;
+            const today = todayIndex();
+            if (today !== null && today >= firstDay && today <= lastDay) {
+                cell.classList.add('today');
+                cell.setAttribute('aria-current', viewMode === 'weeks' ? 'true' : 'date');
+                cell.title = [cell.title, `Heute: ${DAY_NAMES[today % DAYS_PER_WEEK]}, ${formatDate(localToday())}`].filter(Boolean).join('\n');
+            }
             const names = ranges.filter(r => r.from <= lastDay && r.to >= firstDay).map(({ range }) =>
                 `${range.name || 'Frei'}: ${formatDate(range.start)}${range.end > range.start ? ` bis ${formatDate(range.end)}` : ''}`);
             cell.title = [cell.title, ...names].filter(Boolean).join('\n');
@@ -2333,6 +2363,31 @@
         }
 
         renderFreeLabels(ranges);
+        renderToday();
+    }
+
+    /** Senkrechtes Band am heutigen Tag, hinter Aufgaben und Deadlines. */
+    function renderToday() {
+        const today = todayIndex();
+        if (today === null || !tasks.length || !getVisibleRange(today, today).isVisible) return;
+        const cellWidth = getCellSize();
+        const band = document.createElement('div');
+        band.className = 'today-band';
+        band.style.left = `${dayIndexToX(today, cellWidth)}px`;
+        band.style.width = `${getDayWidth()}px`;
+        band.style.height = `${tasks.length * ROW_HEIGHT}px`;
+        document.getElementById('weekRows').appendChild(band);
+    }
+
+    /** Holt die aktuelle Woche ins Bild, wenn sie seitlich ausserhalb liegt. */
+    function scrollToToday() {
+        const today = todayIndex();
+        if (today === null || !getVisibleRange(today, today).isVisible) return;
+        const scroller = document.getElementById('weekGridScroll');
+        const x = dayIndexToX(today, getCellSize());
+        if (x > scroller.scrollLeft + scroller.clientWidth - getCellSize() || x < scroller.scrollLeft) {
+            scroller.scrollLeft = x - scroller.clientWidth / 3;
+        }
     }
 
     /** Stand der Schritte auf dem Balken, zum Beispiel 2/5, oder ein Haken. */
@@ -3286,12 +3341,18 @@
     // ========== ANSICHT ==========
     function setViewMode(mode) {
         viewMode = mode;
-        if (mode === 'days') dayViewOffset = 0;
+        if (mode === 'days') {
+            // Tagesansicht beginnt bei der aktuellen Woche, wenn sie im Plan liegt
+            const today = todayIndex();
+            dayViewOffset = today === null ? 0
+                : Math.max(0, Math.min(WEEKS_COUNT - DAY_VIEW_WEEKS, Math.floor(today / DAYS_PER_WEEK)));
+        }
         document.body.classList.toggle('day-mode', mode === 'days');
         document.getElementById('weekViewBtn').classList.toggle('active', mode === 'weeks');
         document.getElementById('dayViewBtn').classList.toggle('active', mode === 'days');
         saveToLocalStorage();
         render();
+        scrollToToday();
     }
 
     function navigateDayView(direction) {
@@ -3874,8 +3935,11 @@
 
         loadColumnWidth();
         initEventListeners();
+        // Zurück zur Übersicht nur online, eine heruntergeladene Datei hat keine Übersicht daneben
+        document.getElementById('homeLink').hidden = !(location.protocol.startsWith('http') && location.pathname.includes('/pu/'));
         initPlanFile();
         render();
+        scrollToToday();
         updateSaveStatus();
         if (isFirstStart) openModal('welcomeModal');
         else restoreLink();
