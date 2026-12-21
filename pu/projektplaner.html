@@ -648,6 +648,14 @@
             background: #dc2626;
         }
 
+        .work-form { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; border: 0; padding: 0; }
+        .work-form legend { margin-bottom: 6px; font-weight: 500; font-size: 14px; }
+        .work-form label { position: relative; margin: 0; cursor: pointer; }
+        .work-form input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+        .work-form span { display: grid; place-items: center; min-height: 44px; padding: 4px; border: 1px solid #8ba5a0; border-radius: 6px; font-size: 14px; }
+        .work-form input:checked + span { border-color: var(--board); background: var(--board); color: white; font-weight: 600; }
+        .work-form input:focus-visible + span { outline: 3px solid #f5b400; outline-offset: 2px; }
+
         /* ALPEN */
         .done-line { margin: -4px 0 14px; font-weight: 600; }
         .step-head { display: flex; justify-content: space-between; margin: 8px 40px 4px 28px; font-size: 13px; font-weight: 600; }
@@ -1317,8 +1325,9 @@
                                     <option value="kann">Kann: Nur, wenn Zeit übrig ist</option>
                                 </select>
                             </div>
-                            <div class="form-group">
-                                <label for="alpenWho">Wer macht sie?</label>
+                            <div class="form-group" id="whoGroup">
+                                <label for="alpenWho" id="whoLabel">Wer macht sie?</label>
+                                <select id="alpenWhoSelect" aria-labelledby="whoLabel"></select>
                                 <input type="text" id="alpenWho" maxlength="60" autocomplete="off" placeholder="z.B. Lena">
                             </div>
                         </div>
@@ -1447,6 +1456,12 @@
                     <input type="text" id="planAuthorsInput" maxlength="80" placeholder="z.B. Lena und Tim" autocomplete="off">
                     <small>Beides steht oben im Plan und im Dateinamen beim Speichern.</small>
                 </div>
+                <fieldset class="form-group work-form" id="workForm">
+                    <legend>Arbeitsform</legend>
+                    <label><input type="radio" name="workForm" value="ea"><span>Einzelarbeit</span></label>
+                    <label><input type="radio" name="workForm" value="pa"><span>Partnerarbeit</span></label>
+                    <label><input type="radio" name="workForm" value="ga"><span>Gruppenarbeit</span></label>
+                </fieldset>
                 <div id="planPeriod">
                     <div class="date-pair">
                         <div class="form-group">
@@ -1640,6 +1655,7 @@
     let exampleContent = null;
     let planTitle = '';      // Projekttitel
     let planAuthors = '';    // Namen
+    let workForm = '';       // 'ea', 'pa', 'ga' oder noch offen
     let freeRanges = [];    // Ferien und Feiertage: { name, start, end } als Datum, Ende inklusive
     let weekLabelMode = 'kw';     // 'kw' | 'sw' | 'kw-sw' | 'sw-kw' (zweites klein in Klammern)
     let schoolWeekStart = null;   // Nummer der ersten Schulwoche im Plan
@@ -2077,17 +2093,22 @@
 
     /** Alles, was zum Plan gehört (ohne die gerade gewählte Ansicht). */
     const getPlan = () => ({
-        docId, planTitle, planAuthors,
+        docId, planTitle, planAuthors, workForm,
         tasks, blocks, deadlines,
         nextTaskId, nextBlockId, nextDeadlineId,
         startWeek, startYear, WEEKS_COUNT,
         freeRanges, weekLabelMode, schoolWeekStart
     });
 
+    const WORK_FORMS = { ea: 'Einzelarbeit', pa: 'Partnerarbeit', ga: 'Gruppenarbeit' };
+    const splitNames = text => text.split(/\s*(?:[,;&+\/]|\bund\b)\s*/).map(name => name.trim()).filter(Boolean);
+    const guessWorkForm = authors => ['', 'ea', 'pa'][splitNames(authors).length] ?? 'ga';
+
     function applyPlan(data) {
         docId = data.docId || newDocId();
         planTitle = data.planTitle || '';
         planAuthors = data.planAuthors || '';
+        workForm = data.workForm ?? guessWorkForm(planAuthors); // ältere Pläne kennen die Angabe nicht
         tasks = data.tasks || [];
         blocks = normalizeBlocks(data.blocks || []);
         deadlines = data.deadlines || [];
@@ -2168,6 +2189,7 @@
     function loadExampleData() {
         planTitle = 'Seifenkiste';
         planAuthors = 'Lena und Tim';
+        workForm = 'pa';
         startWeek = 51;
         startYear = 2026;
         WEEKS_COUNT = 14;
@@ -2289,7 +2311,7 @@
 
     function renderPlanTitle() {
         document.getElementById('planTitleText').textContent = planTitle || 'Projektplaner';
-        document.getElementById('planAuthorsText').textContent = planAuthors;
+        document.getElementById('planAuthorsText').textContent = [planAuthors, WORK_FORMS[workForm]].filter(Boolean).join(', ');
         document.title = [planTitle, planAuthors].filter(Boolean).join(', ') || 'Projektplaner';
     }
 
@@ -2315,10 +2337,18 @@
         const authors = document.getElementById('planAuthorsInput');
         title.value = planTitle;
         authors.value = planAuthors;
+        // Arbeitsform ergibt sich aus den Namen, bis jemand selbst wählt
+        const forms = [...document.querySelectorAll('[name=workForm]')];
+        const choose = value => forms.forEach(form => form.checked = form.value === value);
+        let chosen = !!workForm && workForm !== guessWorkForm(planAuthors);
+        choose(workForm);
+        forms.forEach(form => form.onchange = () => chosen = true);
+        authors.oninput = () => { if (!chosen) choose(guessWorkForm(authors.value)); };
         document.getElementById('planForm').onsubmit = e => {
             e.preventDefault();
             planTitle = title.value.trim();
             planAuthors = authors.value.trim();
+            workForm = (forms.find(form => form.checked) || { value: '' }).value;
             if (isNew) setPlanPeriod(start.value, parseInt(weeks.value));
             saveToLocalStorage();
             render();
@@ -3296,6 +3326,24 @@
             : `${lessons(Math.abs(diff))} ${diff > 0 ? 'mehr' : 'weniger'} als geplant.`;
     }
 
+    /** «Wer macht sie?» nur bei Partner- und Gruppenarbeit, mit den Namen aus dem Plan zur Auswahl. */
+    function fillWho() {
+        const field = document.getElementById('alpenWho');
+        const select = document.getElementById('alpenWhoSelect');
+        const names = splitNames(planAuthors);
+        document.getElementById('whoGroup').style.display = workForm === 'ea' ? 'none' : '';
+        select.style.display = names.length > 1 ? '' : 'none';
+        field.style.display = names.length > 1 ? 'none' : '';
+        const together = `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+        const current = splitNames(field.value).sort().join() === [...names].sort().join() ? together : field.value;
+        const options = [['', 'Noch nicht entschieden'], ...names.map(name => [name, name]),
+            [together, names.length === 2 ? 'Beide zusammen' : 'Alle zusammen']];
+        if (!options.some(([value]) => value === current)) options.push([current, current]);
+        select.innerHTML = '';
+        options.forEach(([value, label]) => select.add(new Option(label, value, false, value === current)));
+        select.onchange = () => field.value = select.value;
+    }
+
     function fillAlpen(block) {
         const alpen = (block && block.alpen) || {};
         document.getElementById('stepList').innerHTML = '';
@@ -3304,6 +3352,7 @@
         document.getElementById('alpenBuffer').value = alpen.buffer ?? '';
         document.getElementById('alpenPriority').value = alpen.priority || '';
         document.getElementById('alpenWho').value = alpen.who || '';
+        fillWho();
         document.getElementById('alpenActual').value = alpen.actual ?? '';
         document.getElementById('alpenReview').value = alpen.review || '';
         document.getElementById('blockDone').checked = !!(block && block.done);
@@ -3816,7 +3865,7 @@
     const links = new Map();
 
     const filePlan = () => ({
-        planTitle, planAuthors,
+        planTitle, planAuthors, workForm,
         tasks, blocks, deadlines,
         startWeek, startYear, WEEKS_COUNT, freeRanges,
         weekLabelMode, schoolWeekStart
@@ -4125,6 +4174,7 @@
     function takePlanData(data) {
         planTitle = data.planTitle || '';
         planAuthors = data.planAuthors || '';
+        workForm = data.workForm ?? guessWorkForm(planAuthors); // ältere Pläne kennen die Angabe nicht
         tasks = data.tasks || [];
         blocks = normalizeBlocks(data.blocks || []);
         deadlines = data.deadlines || [];
@@ -4147,6 +4197,7 @@
         docId = newDocId();
         planTitle = '';
         planAuthors = '';
+        workForm = '';
         tasks = [];
         blocks = [];
         deadlines = [];
