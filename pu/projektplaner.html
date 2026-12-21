@@ -656,6 +656,12 @@
         .work-form input:checked + span { border-color: var(--board); background: var(--board); color: white; font-weight: 600; }
         .work-form input:focus-visible + span { outline: 3px solid #f5b400; outline-offset: 2px; }
 
+        .name-fields { display: grid; gap: 6px; }
+        .name-row { display: flex; gap: 4px; }
+        .name-row .step-remove { flex: 0 0 40px; height: auto; }
+        #addName { margin-top: 6px; }
+        #namesGroup small { display: block; margin-top: 6px; }
+
         /* ALPEN */
         .done-line { margin: -4px 0 14px; font-weight: 600; }
         .step-head { display: flex; justify-content: space-between; margin: 8px 40px 4px 28px; font-size: 13px; font-weight: 600; }
@@ -1451,17 +1457,18 @@
                     <label for="planTitleInput">Projekttitel</label>
                     <input type="text" id="planTitleInput" maxlength="60" placeholder="z.B. Seifenkiste" autocomplete="off">
                 </div>
-                <div class="form-group">
-                    <label for="planAuthorsInput">Namen</label>
-                    <input type="text" id="planAuthorsInput" maxlength="80" placeholder="z.B. Lena und Tim" autocomplete="off">
-                    <small>Beides steht oben im Plan und im Dateinamen beim Speichern.</small>
-                </div>
                 <fieldset class="form-group work-form" id="workForm">
                     <legend>Arbeitsform</legend>
-                    <label><input type="radio" name="workForm" value="ea"><span>Einzelarbeit</span></label>
-                    <label><input type="radio" name="workForm" value="pa"><span>Partnerarbeit</span></label>
-                    <label><input type="radio" name="workForm" value="ga"><span>Gruppenarbeit</span></label>
+                    <label><input type="radio" name="workForm" value="ea" required><span>Einzelarbeit</span></label>
+                    <label><input type="radio" name="workForm" value="pa" required><span>Partnerarbeit</span></label>
+                    <label><input type="radio" name="workForm" value="ga" required><span>Gruppenarbeit</span></label>
                 </fieldset>
+                <div class="form-group" id="namesGroup">
+                    <label for="planAuthorsInput" id="namesLabel"></label>
+                    <div class="name-fields" id="nameFields"></div>
+                    <button type="button" class="btn" id="addName">+ Person</button>
+                    <small>Titel und Namen stehen oben im Plan und im Dateinamen.</small>
+                </div>
                 <div id="planPeriod">
                     <div class="date-pair">
                         <div class="form-group">
@@ -2102,6 +2109,7 @@
 
     const WORK_FORMS = { ea: 'Einzelarbeit', pa: 'Partnerarbeit', ga: 'Gruppenarbeit' };
     const splitNames = text => text.split(/\s*(?:[,;&+\/]|\bund\b)\s*/).map(name => name.trim()).filter(Boolean);
+    const joinNames = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
     const guessWorkForm = authors => ['', 'ea', 'pa'][splitNames(authors).length] ?? 'ga';
 
     function applyPlan(data) {
@@ -2334,21 +2342,68 @@
         start.oninput = updateHint;
         if (isNew) updateHint();
         const title = document.getElementById('planTitleInput');
-        const authors = document.getElementById('planAuthorsInput');
         title.value = planTitle;
-        authors.value = planAuthors;
-        // Arbeitsform ergibt sich aus den Namen, bis jemand selbst wählt
+        // Zuerst die Arbeitsform, daraus ergibt sich die Zahl der Namensfelder
         const forms = [...document.querySelectorAll('[name=workForm]')];
-        const choose = value => forms.forEach(form => form.checked = form.value === value);
-        let chosen = !!workForm && workForm !== guessWorkForm(planAuthors);
-        choose(workForm);
-        forms.forEach(form => form.onchange = () => chosen = true);
-        authors.oninput = () => { if (!chosen) choose(guessWorkForm(authors.value)); };
+        const saved = splitNames(planAuthors);
+        const form = workForm === 'pa' && saved.length > 2 ? 'ga' : workForm;
+        let names = form === 'ea' ? [planAuthors] : saved;
+        forms.forEach(input => {
+            input.checked = input.value === form;
+            input.onchange = () => showNames();
+        });
+        const currentForm = () => (forms.find(input => input.checked) || { value: '' }).value;
+        const count = () => ({ ea: 1, pa: 2, ga: Math.max(3, names.length) })[currentForm()] || 0;
+        const showNames = (focusIndex = -1) => {
+            const total = count();
+            document.getElementById('namesGroup').style.display = total ? '' : 'none';
+            document.getElementById('namesLabel').textContent = total === 1 ? 'Dein Name' : 'Eure Namen';
+            document.getElementById('addName').style.display = currentForm() === 'ga' && total < 8 ? '' : 'none';
+            const list = document.getElementById('nameFields');
+            list.innerHTML = '';
+            for (let i = 0; i < total; i++) {
+                const row = document.createElement('div');
+                row.className = 'name-row';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 40;
+                input.autocomplete = 'off';
+                input.value = names[i] || '';
+                if (i === 0) input.id = 'planAuthorsInput';
+                if (total > 1) {
+                    input.placeholder = `Person ${i + 1}`;
+                    input.setAttribute('aria-label', `Name Person ${i + 1}`);
+                }
+                input.oninput = () => names[i] = input.value;
+                row.appendChild(input);
+                if (currentForm() === 'ga' && total > 3) {
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'step-remove';
+                    remove.setAttribute('aria-label', `Person ${i + 1} entfernen`);
+                    remove.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
+                    remove.onclick = () => {
+                        names.splice(i, 1);
+                        names.length = Math.max(names.length, total - 1);
+                        modalChanged = true;
+                        showNames();
+                    };
+                    row.appendChild(remove);
+                }
+                list.appendChild(row);
+                if (i === focusIndex) input.focus();
+            }
+        };
+        document.getElementById('addName').onclick = () => {
+            names.length = count() + 1;
+            showNames(names.length - 1);
+        };
+        showNames();
         document.getElementById('planForm').onsubmit = e => {
             e.preventDefault();
             planTitle = title.value.trim();
-            planAuthors = authors.value.trim();
-            workForm = (forms.find(form => form.checked) || { value: '' }).value;
+            workForm = currentForm();
+            planAuthors = joinNames(names.slice(0, count()).map(name => (name || '').trim()).filter(Boolean));
             if (isNew) setPlanPeriod(start.value, parseInt(weeks.value));
             saveToLocalStorage();
             render();
@@ -3334,7 +3389,7 @@
         document.getElementById('whoGroup').style.display = workForm === 'ea' ? 'none' : '';
         select.style.display = names.length > 1 ? '' : 'none';
         field.style.display = names.length > 1 ? 'none' : '';
-        const together = `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+        const together = joinNames(names);
         const current = splitNames(field.value).sort().join() === [...names].sort().join() ? together : field.value;
         const options = [['', 'Noch nicht entschieden'], ...names.map(name => [name, name]),
             [together, names.length === 2 ? 'Beide zusammen' : 'Alle zusammen']];
