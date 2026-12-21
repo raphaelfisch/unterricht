@@ -1423,7 +1423,7 @@
     <!-- Titel und Namen -->
     <div class="modal-overlay" id="planModal">
         <div class="modal">
-            <h2>Titel und Namen</h2>
+            <h2 id="planModalTitle">Titel und Namen</h2>
             <form id="planForm">
                 <div class="form-group">
                     <label for="planTitleInput">Projekttitel</label>
@@ -1433,6 +1433,19 @@
                     <label for="planAuthorsInput">Namen</label>
                     <input type="text" id="planAuthorsInput" maxlength="80" placeholder="z.B. Lena und Tim" autocomplete="off">
                     <small>Beides steht oben im Plan und im Dateinamen beim Speichern.</small>
+                </div>
+                <div id="planPeriod">
+                    <div class="date-pair">
+                        <div class="form-group">
+                            <label for="planStartInput">Projektstart</label>
+                            <input type="date" id="planStartInput" min="2020-01-01" max="2040-12-31" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="planWeeksInput">Dauer in Wochen</label>
+                            <input type="number" id="planWeeksInput" min="4" max="52" required>
+                        </div>
+                    </div>
+                    <small class="hint" id="planPeriodHint"></small>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn" id="cancelPlanBtn">Abbrechen</button>
@@ -1450,7 +1463,7 @@
                 <div class="form-group">
                     <label for="holidayName">Name (freiwillig)</label>
                     <input type="text" id="holidayName" list="holidaySuggestions" maxlength="40" placeholder="z.B. Sportferien" autocomplete="off">
-                    <datalist id="holidaySuggestions"><option value="Herbstferien"><option value="Weihnachtsferien"><option value="Sportferien"><option value="Frühlingsferien"><option value="Sommerferien"><option value="Neujahr"><option value="Berchtoldstag"><option value="Karfreitag"><option value="Ostermontag"><option value="Tag der Arbeit"><option value="Auffahrt"><option value="Pfingstmontag"><option value="Bundesfeier"><option value="Weihnachten"><option value="Stephanstag"><option value="Schulfrei"><option value="Weiterbildung"></datalist>
+                    <datalist id="holidaySuggestions"><option value="Herbstferien"><option value="Weihnachtsferien"><option value="Sportferien"><option value="Frühlingsferien"><option value="Pfingstferien"><option value="Sommerferien"><option value="Neujahr"><option value="Berchtoldstag"><option value="Karfreitag"><option value="Ostermontag"><option value="Tag der Arbeit"><option value="Auffahrt"><option value="Pfingstmontag"><option value="Bundesfeier"><option value="Weihnachten"><option value="Stephanstag"><option value="Schulfrei"><option value="Weiterbildung"></datalist>
                 </div>
                 <div class="date-pair">
                     <div class="form-group">
@@ -1484,7 +1497,7 @@
                 </div>
                 <div class="form-group">
                     <label for="settingsStartYear">Startjahr</label>
-                    <input type="number" id="settingsStartYear" min="2020" max="2030" required>
+                    <input type="number" id="settingsStartYear" min="2020" max="2040" required>
                 </div>
                 <div class="form-group">
                     <label for="settingsWeeksCount">Anzahl Wochen</label>
@@ -1709,6 +1722,70 @@
             else merged.push(part);
         });
         return merged.map(p => ({ name: p.name, start: dayIndexToDateString(p.from), end: dayIndexToDateString(p.to) }));
+    }
+
+    // Schulferien der Volksschule Thurgau (erster und letzter Ferientag). Bei Bedarf unten ergänzen.
+    const SCHOOL_CALENDAR = [
+        ['Sommerferien', '2026-07-06', '2026-08-09'], ['Herbstferien', '2026-10-05', '2026-10-18'],
+        ['Weihnachtsferien', '2026-12-21', '2027-01-03'], ['Sportferien', '2027-02-01', '2027-02-07'],
+        ['Frühlingsferien', '2027-03-26', '2027-04-11'], ['Pfingstferien', '2027-05-06', '2027-05-17'],
+        ['Sommerferien', '2027-07-12', '2027-08-15'], ['Herbstferien', '2027-10-11', '2027-10-24'],
+        ['Weihnachtsferien', '2027-12-20', '2028-01-02'], ['Sportferien', '2028-01-31', '2028-02-06'],
+        ['Frühlingsferien', '2028-04-03', '2028-04-17'], ['Pfingstferien', '2028-05-25', '2028-06-05'],
+        ['Sommerferien', '2028-07-10', '2028-08-13'], ['Herbstferien', '2028-10-09', '2028-10-22'],
+        ['Weihnachtsferien', '2028-12-25', '2029-01-07'], ['Sportferien', '2029-01-29', '2029-02-04'],
+        ['Frühlingsferien', '2029-03-30', '2029-04-15'], ['Pfingstferien', '2029-05-10', '2029-05-21'],
+        ['Sommerferien', '2029-07-09', '2029-08-12'], ['Herbstferien', '2029-10-08', '2029-10-21'],
+        ['Weihnachtsferien', '2029-12-24', '2030-01-06'], ['Sportferien', '2030-01-28', '2030-02-03'],
+        ['Frühlingsferien', '2030-04-08', '2030-04-22'], ['Pfingstferien', '2030-05-30', '2030-06-10'],
+        ['Sommerferien', '2030-07-08', '2030-08-11']
+    ].map(([name, start, end]) => ({ name, start, end }));
+
+    const addDays = (date, days) => new Date(Date.parse(date + 'T00:00:00Z') + days * MS_PER_DAY).toISOString().slice(0, 10);
+    const mondayOf = date => addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    const overlaps = (a, b) => a.start <= b.end && b.start <= a.end;
+    const isSchoolHoliday = date => SCHOOL_CALENDAR.some(r => r.start <= date && date <= r.end);
+    const isHolidayWeek = monday => [0, 1, 2, 3, 4].every(d => isSchoolHoliday(addDays(monday, d)));
+
+    /** Nummer der Schulwoche ab Schuljahresbeginn, null ausserhalb des hinterlegten Kalenders. */
+    function calendarSchoolWeek(monday) {
+        if (monday > SCHOOL_CALENDAR[SCHOOL_CALENDAR.length - 1].end) return null;
+        while (isHolidayWeek(monday)) monday = addDays(monday, 7); // zählt ab der nächsten Schulwoche
+        const summer = SCHOOL_CALENDAR.filter(r => r.name === 'Sommerferien' && r.end < monday).pop();
+        if (!summer || monday > SCHOOL_CALENDAR[SCHOOL_CALENDAR.length - 1].end) return null;
+        let number = 0;
+        for (let week = mondayOf(addDays(summer.end, 1)); week <= monday; week = addDays(week, 7)) {
+            if (!isHolidayWeek(week)) number++;
+        }
+        return number;
+    }
+
+    /** Erster Tag für einen neuen Plan: diese Woche, am Wochenende und in den Ferien die nächste Schulwoche. */
+    function defaultPlanStart() {
+        const now = new Date();
+        const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+        let monday = mondayOf([0, 6].includes(now.getDay()) ? addDays(today, 2) : today);
+        while (isHolidayWeek(monday)) monday = addDays(monday, 7);
+        return monday;
+    }
+
+    const planWindow = () => ({ start: dayIndexToDateString(0), end: dayIndexToDateString(WEEKS_COUNT * DAYS_PER_WEEK - 1) });
+
+    /** Setzt den Zeitraum eines neuen Plans samt Ferien und Schulwoche. Selbst markierte freie Tage bleiben. */
+    function setPlanPeriod(date, weeks) {
+        const monday = mondayOf(date);
+        const thursday = new Date(addDays(monday, 3) + 'T00:00:00Z');
+        startYear = thursday.getUTCFullYear();
+        startWeek = Math.floor((thursday - Date.UTC(startYear, 0, 1)) / MS_PER_DAY / DAYS_PER_WEEK) + 1;
+        WEEKS_COUNT = weeks;
+        dayViewOffset = 0;
+        const shown = planWindow();
+        const holidays = SCHOOL_CALENDAR.filter(r => overlaps(r, shown));
+        const own = freeRanges.filter(r => overlaps(r, shown) && !SCHOOL_CALENDAR.some(h => overlaps(r, h)));
+        freeRanges = [...holidays.map(r => ({ ...r })), ...own];
+        schoolWeekStart = calendarSchoolWeek(monday);
+        if (schoolWeekStart === null) weekLabelMode = 'kw';
+        else if (weekLabelMode === 'kw') weekLabelMode = 'sw-kw';
     }
 
     /** Wochenbezeichnung in der gewählten Anzeige: gross, klein und als ganzer Text. */
@@ -2031,7 +2108,24 @@
         document.title = [planTitle, planAuthors].filter(Boolean).join(', ') || 'Projektplaner';
     }
 
-    function openPlanModal() {
+    function openPlanModal(isNew = false) {
+        const start = document.getElementById('planStartInput');
+        const weeks = document.getElementById('planWeeksInput');
+        document.getElementById('planModalTitle').textContent = isNew ? 'Neuer Plan' : 'Titel und Namen';
+        document.getElementById('planPeriod').style.display = isNew ? '' : 'none';
+        start.value = isNew ? dayIndexToDateString(0) : '2020-01-01'; // ausgeblendet, muss aber gültig sein
+        weeks.value = isNew ? WEEKS_COUNT : 4;
+        const updateHint = () => {
+            if (!start.value) return;
+            const monday = mondayOf(start.value);
+            const week = calendarSchoolWeek(monday);
+            document.getElementById('planPeriodHint').textContent = `Der Plan beginnt am Montag, ${formatDate(monday)}. ` + (
+                week === null ? 'Für diesen Zeitraum sind keine Schulferien hinterlegt. Du kannst sie selbst eintragen.'
+                : isHolidayWeek(monday) ? `Dann sind Ferien, die erste Schulwoche ist SW ${week}.`
+                : `Das ist SW ${week}. Die Thurgauer Schulferien sind schon eingetragen.`);
+        };
+        start.oninput = updateHint;
+        if (isNew) updateHint();
         const title = document.getElementById('planTitleInput');
         const authors = document.getElementById('planAuthorsInput');
         title.value = planTitle;
@@ -2040,6 +2134,7 @@
             e.preventDefault();
             planTitle = title.value.trim();
             planAuthors = authors.value.trim();
+            if (isNew) setPlanPeriod(start.value, parseInt(weeks.value));
             saveToLocalStorage();
             render();
             closeModal('planModal');
@@ -3142,13 +3237,14 @@
         const newWeeksCount = parseInt(document.getElementById('settingsWeeksCount').value);
 
         if (isNaN(newStartWeek) || newStartWeek < 1 || newStartWeek > 53) return tell('Startwoche muss zwischen 1 und 53 liegen!');
-        if (isNaN(newStartYear) || newStartYear < 2020 || newStartYear > 2030) return tell('Startjahr muss zwischen 2020 und 2030 liegen!');
+        if (isNaN(newStartYear) || newStartYear < 2020 || newStartYear > 2040) return tell('Startjahr muss zwischen 2020 und 2040 liegen!');
         if (isNaN(newWeeksCount) || newWeeksCount < 4 || newWeeksCount > 52) return tell('Anzahl Wochen muss zwischen 4 und 52 liegen!');
 
         weekLabelMode = document.getElementById('weekLabelSelect').value;
         const newSchoolWeek = parseInt(document.getElementById('settingsSchoolWeek').value) || null;
         const oldStart = getProjectStartDateUTC();
         const oldSettings = [startWeek, startYear];
+        const oldWindow = planWindow();
         startWeek = newStartWeek;
         startYear = newStartYear;
         const shift = Math.round((getProjectStartDateUTC() - oldStart) / MS_PER_DAY);
@@ -3160,7 +3256,7 @@
             const moved = getSchoolWeek(first);
             startWeek = newStartWeek;
             startYear = newStartYear;
-            schoolWeekStart = Math.max(1, moved || newSchoolWeek);
+            schoolWeekStart = calendarSchoolWeek(dayIndexToDateString(0)) || Math.max(1, moved || newSchoolWeek);
         } else {
             schoolWeekStart = newSchoolWeek;
         }
@@ -3170,6 +3266,12 @@
             block.endDayIndex -= shift;
         });
         WEEKS_COUNT = newWeeksCount;
+        // Schulferien ergänzen, die erst durch den neuen Zeitraum sichtbar werden
+        SCHOOL_CALENDAR.forEach(holiday => {
+            if (overlaps(holiday, planWindow()) && !overlaps(holiday, oldWindow) && !freeRanges.some(r => overlaps(r, holiday))) {
+                freeRanges.push({ ...holiday });
+            }
+        });
 
         if (dayViewOffset >= WEEKS_COUNT) dayViewOffset = 0;
 
@@ -3547,7 +3649,7 @@
         nextDeadlineId = Math.max(0, ...deadlines.map(d => d.id)) + 1;
     }
 
-    /** Leerer Plan für ein neues Projekt. Zeitraum, Ferien und Schulwochen bleiben. */
+    /** Leerer Plan für ein neues Projekt, beginnt in der aktuellen Schulwoche. */
     async function startEmptyPlan() {
         if (!await mayReplacePlan()) return;
         docId = newDocId();
@@ -3557,11 +3659,12 @@
         blocks = [];
         deadlines = [];
         nextTaskId = nextBlockId = nextDeadlineId = 1;
+        setPlanPeriod(defaultPlanStart(), 14);
         selectedIds.clear();
         closeModal('welcomeModal');
         saveToLocalStorage();
         render();
-        openPlanModal();
+        openPlanModal(true);
     }
 
     async function showExample() {
@@ -3664,8 +3767,8 @@
         on('weekViewBtn', () => setViewMode('weeks'));
         on('dayViewBtn', () => setViewMode('days'));
         on('weekLabelSelect', updateSchoolWeekField, 'change');
-        on('planTitleBtn', openPlanModal);
-        on('planInfoBtn', openPlanModal);
+        on('planTitleBtn', () => openPlanModal());
+        on('planInfoBtn', () => openPlanModal());
         on('cancelPlanBtn', () => closeModal('planModal'));
         on('undoBtn', undo);
         on('reminderClose', () => { remindersHidden = true; render(); });
