@@ -23,6 +23,7 @@ Interaktive Web-Tools für den Unterricht.
 | Tool | Beschreibung |
 |------|-------------|
 | `energieketten.html` | Energieumwandlungsketten |
+| `kohlenstoff-fluesse.html` | Die Kohlenstoff-Flüsse als Modell: Austausch zwischen Atmosphäre, Land, Ozeanen und fossilen Energieträgern |
 | `linsen-experiment.html` | Linsen und Lichtbrechung |
 | `reflexreaktion.html` | Reflex- und Reaktionsmessung |
 | `reiz-reaktions-schema.html` | Reiz-Reaktions-Schema |

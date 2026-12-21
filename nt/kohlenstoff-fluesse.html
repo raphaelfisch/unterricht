@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Kohlenstoff-Flüsse als Modell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9eef3,#0f1720);--card:light-dark(#ffffff,#18232f);--ink:light-dark(#16212c,#e8eef4);
+  --muted:light-dark(#566573,#9fb0c0);--line:light-dark(#dfe5eb,#2a3847);--soft:light-dark(#eef2f6,#223142);
+  --land:#4CAF50;--ocean:#2196F3;--atm:#90CAF9;--fossil:#FF9800}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip;padding:clamp(12px,2.5vw,32px)}
+.wrap{max-width:1120px;margin:0 auto}
+h1{text-align:center;font-size:clamp(26px,3.6vw,42px);line-height:1.08;font-weight:700;margin:0 0 clamp(14px,2vw,24px)}
+.card{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(10,20,35,.06),0 10px 30px rgba(10,20,35,.07)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Die Kohlenstoff-Flüsse als Modell</h1>
+
+  <style>
+  .stage{padding:clamp(6px,1.2vw,14px)}
+  #scene{display:block;width:100%;height:auto;user-select:none}
+  .rname{font-weight:700;font-size:21px}
+  .rval{font-weight:700;font-size:25px;font-variant-numeric:tabular-nums}
+  .light-text{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.16);stroke-width:3px}
+  .dark-text{fill:#0b3a66}
+  .atm-name{font-size:28px}
+  .ptxt{font-weight:700;font-size:13.5px;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.22);stroke-width:2.5px}
+  .ptxt.dark{fill:#0b3a66;stroke:none}
+  .flowdash{stroke:#fff;stroke-opacity:.75;stroke-width:2.5;stroke-dasharray:2 14;stroke-linecap:round;opacity:0;transition:opacity .3s}
+  .running .flowdash{opacity:1;animation:flow .8s linear infinite}
+  .running .flowdash.fossil{opacity:0}
+  .running.fossil-on .flowdash.fossil{opacity:1}
+  @keyframes flow{to{stroke-dashoffset:-16}}
+  </style>
+  <div class="card stage" id="stage">
+    <svg id="scene" role="img" aria-label="Modell mit Atmosphäre oben sowie Landlebewesen, Ozeanen und fossilen Energieträgern unten"></svg>
+  </div>
+
+  <style>
+  .panel{margin-top:16px;padding:16px clamp(14px,2vw,22px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
+  .buttons{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:0 18px;min-height:48px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background .2s,transform .08s}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible,.speed input:focus-visible{outline:3px solid #7fb6ff;outline-offset:2px}
+  .btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+  .primary{background:var(--land);color:#fff}
+  .primary:hover{background:#43a047}
+  .primary.on{background:#546e7a}
+  .primary.on:hover{background:#455a64}
+  .ghost{background:var(--soft);color:var(--ink)}
+  .ghost:hover{background:var(--line)}
+  .year{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;user-select:none;min-height:44px;position:relative}
+  .switch input{position:absolute;opacity:0;width:46px;height:28px;margin:0;cursor:pointer}
+  .track{width:48px;height:28px;border-radius:999px;background:#c3ced9;position:relative;transition:background .2s;flex:none}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+  .switch input:checked+.track{background:var(--fossil)}
+  .switch input:checked+.track::after{transform:translateX(20px)}
+  .switch input:focus-visible+.track{outline:3px solid #7fb6ff;outline-offset:2px}
+  .speed{display:flex;align-items:center;gap:12px;margin-left:auto;font-weight:700;flex-wrap:wrap}
+  .speed input{width:clamp(160px,22vw,260px);height:28px;accent-color:var(--ocean);cursor:pointer}
+  .legend{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;border-top:1px solid var(--line);padding-top:12px;font-size:15px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .legend i{width:12px;height:12px;border-radius:50%;flex:none}
+  @media (max-width:700px){.speed{margin-left:0}}
+  </style>
+  <div class="card panel">
+    <div class="buttons">
+      <button id="playBtn" class="btn primary" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5v14l11-7z"/></svg>
+        <span id="playLabel">Simulation starten</span>
+      </button>
+      <button id="resetBtn" class="btn ghost" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L7 6l5 4.5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+        Zurücksetzen
+      </button>
+    </div>
+    <div class="year"><span id="year">0</span>. Jahr</div>
+    <label class="switch">
+      <input type="checkbox" id="fossilToggle">
+      <span class="track" aria-hidden="true"></span>
+      Fossile Energieträger
+    </label>
+    <label class="speed">
+      Simulationsgeschwindigkeit
+      <input type="range" id="speed" min="200" max="3000" step="100" value="2200">
+    </label>
+    <div class="legend">
+      <span><i style="background:var(--land)"></i>Land ↔ Atmosphäre: 120 Gt/Jahr</span>
+      <span><i style="background:var(--ocean)"></i>Ozeane ↔ Atmosphäre: 80 Gt/Jahr</span>
+      <span><i style="background:var(--fossil)"></i>Fossile Energieträger → Atmosphäre: 10 Gt/Jahr</span>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  // ---------- Modell (Inhalt unverändert) ----------
+  const START = { atmosphere: 830, land: 4400, ocean: 38000, fossil: 2000 };
+  const RATE = { land: 120, ocean: 80, fossil: 10 }; // Gt pro Jahr
+
+  // ---------- Geometrie: alles wird aus diesen Werten berechnet ----------
+  const W = 900, M = 30, GAP = 22;
+  const ATM = { x: M, y: 30, w: W - 2 * M, h: 220 };
+  const LOW_Y = 380, LOW_H = 200, H = LOW_Y + LOW_H + 30;
+  const BW = (W - 2 * M - 2 * GAP) / 3;
+  const OFF = 30;   // Abstand der Linien von der Mitte einer unteren Fläche
+  const DEPTH = 40; // so weit wandern die Kugeln in die Zielfläche hinein
+  const PR = 25;    // Kugelradius
+
+  const REG = {
+    atmosphere: { ...ATM, name: 'Atmosphäre', top: '#aad7fc', bot: '#86c3f6', dark: true },
+    land:   { x: M,                y: LOW_Y, w: BW, h: LOW_H, name: 'Landlebewesen',        top: '#5fbd63', bot: '#43a047' },
+    ocean:  { x: M + BW + GAP,     y: LOW_Y, w: BW, h: LOW_H, name: 'Ozeane',               top: '#41a5f5', bot: '#1e88e5' },
+    fossil: { x: M + 2 * (BW + GAP), y: LOW_Y, w: BW, h: LOW_H, name: 'Fossile Energieträger', top: '#ffa82e', bot: '#fb8c00' }
+  };
+  const cx = k => REG[k].x + REG[k].w / 2;
+
+  // Jede Fläche unten: Linie links = hinauf, Linie rechts = hinunter (symmetrisch zur Mitte)
+  const FLOWS = [
+    { key: 'land',   up: true,  x: cx('land') - OFF,  line: '#4CAF50', fill: '#4CAF50' },
+    { key: 'land',   up: false, x: cx('land') + OFF,  line: '#74b6ef', fill: '#90CAF9', darkText: true },
+    { key: 'ocean',  up: true,  x: cx('ocean') - OFF, line: '#2196F3', fill: '#2196F3' },
+    { key: 'ocean',  up: false, x: cx('ocean') + OFF, line: '#74b6ef', fill: '#90CAF9', darkText: true },
+    { key: 'fossil', up: true,  x: cx('fossil'),      line: '#FF9800', fill: '#FF9800', fossil: true }
+  ];
+
+  // ---------- Zustand ----------
+  const state = { running: false, year: 0, interval: 1000, acc: 0, sim: 0, values: { ...START } };
+  const shown = { ...START };
+  const tweens = {};
+  let particles = [];
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), svg = $('scene'), yearEl = $('year');
+  const playBtn = $('playBtn'), playIcon = $('playIcon'), playLabel = $('playLabel');
+  const fossilToggle = $('fossilToggle'), speed = $('speed');
+  const fmt = n => Math.round(n).toLocaleString('de-CH');
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  // ---------- Szene aufbauen ----------
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const defs = el('defs', {}, svg);
+  const sh = el('filter', { id: 'sh', x: '-10%', y: '-10%', width: '120%', height: '135%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 5, stdDeviation: 7, 'flood-color': '#0b1f33', 'flood-opacity': 0.16 }, sh);
+  for (const [k, r] of Object.entries(REG)) {
+    const g = el('linearGradient', { id: 'g-' + k, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: '0%', 'stop-color': r.top }, g);
+    el('stop', { offset: '100%', 'stop-color': r.bot }, g);
+  }
+
+  const gLines = el('g', {}, svg), gRegions = el('g', {}, svg), gParticles = el('g', {}, svg);
+
+  const yTop = ATM.y + ATM.h, yBot = LOW_Y;
+  for (const f of FLOWS) {
+    el('line', { x1: f.x, y1: yTop, x2: f.x, y2: yBot, stroke: f.line, 'stroke-width': 6, 'stroke-linecap': 'round' }, gLines);
+    const [a, b] = f.up ? [yBot, yTop] : [yTop, yBot];
+    el('line', { x1: f.x, y1: a, x2: f.x, y2: b, class: 'flowdash' + (f.fossil ? ' fossil' : '') }, gLines);
+  }
+
+  const valEl = {};
+  for (const [k, r] of Object.entries(REG)) {
+    const g = el('g', {}, gRegions);
+    el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 16, fill: `url(#g-${k})`, filter: 'url(#sh)' }, g);
+    el('rect', { x: r.x + 1, y: r.y + 1, width: r.w - 2, height: r.h - 2, rx: 15, fill: 'none', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1.5 }, g);
+    const tone = r.dark ? 'dark-text' : 'light-text';
+    const ny = k === 'atmosphere' ? r.y + 54 : r.y + 122;
+    const name = el('text', { x: cx(k), y: ny, 'text-anchor': 'middle', class: `rname ${tone}${k === 'atmosphere' ? ' atm-name' : ''}` }, g);
+    name.textContent = r.name;
+    valEl[k] = el('text', { x: cx(k), y: ny + 36, 'text-anchor': 'middle', class: `rval ${tone}` }, g);
+  }
+
+  // ---------- Anzeige ----------
+  function renderValues() { for (const k in valEl) valEl[k].textContent = fmt(shown[k]) + ' Gt'; }
+
+  function setValue(k, v) {
+    tweens[k] = { from: shown[k], to: v, t0: performance.now() };
+    state.values[k] = v;
+  }
+
+  function tickValues(now) {
+    for (const k in tweens) {
+      const tw = tweens[k], t = Math.min(1, (now - tw.t0) / 450);
+      shown[k] = tw.from + (tw.to - tw.from) * (1 - (1 - t) ** 3);
+      valEl[k].textContent = fmt(shown[k]) + ' Gt';
+      if (t >= 1) delete tweens[k];
+    }
+  }
+
+  // ---------- Kugeln ----------
+  function spawn(f, amount) {
+    const yAtm = yTop - DEPTH, yLow = yBot + DEPTH;
+    const y0 = f.up ? yLow : yAtm, y1 = f.up ? yAtm : yLow;
+    const g = el('g', { transform: `translate(${f.x},${y0})`, opacity: 0 }, gParticles);
+    el('circle', { cx: 0, cy: 3, r: PR, fill: '#0b1f33', 'fill-opacity': 0.16 }, g);
+    el('circle', { cx: 0, cy: 0, r: PR, fill: f.fill, stroke: '#fff', 'stroke-width': 2.5 }, g);
+    const t = el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'ptxt' + (f.darkText ? ' dark' : '') }, g);
+    t.textContent = fmt(amount) + ' Gt';
+    particles.push({ g, x: f.x, y0, y1, born: state.sim, dur: Math.min(1500, state.interval * 0.85) });
+  }
+
+  function tickParticles() {
+    particles = particles.filter(p => {
+      const t = (state.sim - p.born) / p.dur;
+      if (t >= 1) { p.g.remove(); return false; }
+      const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      p.g.setAttribute('transform', `translate(${p.x},${p.y0 + (p.y1 - p.y0) * e})`);
+      p.g.setAttribute('opacity', Math.max(0, Math.min(1, t / 0.12, (1 - t) / 0.12)).toFixed(3));
+      return true;
+    });
+  }
+
+  // ---------- Ein Jahr ----------
+  function stepYear() {
+    state.year++;
+    yearEl.textContent = state.year;
+
+    // Land und Ozeane tauschen in beide Richtungen gleich viel aus: netto keine Änderung
+    for (const f of FLOWS) if (!f.fossil) spawn(f, RATE[f.key]);
+
+    if (fossilToggle.checked) {
+      const amt = Math.min(RATE.fossil, state.values.fossil);
+      if (amt > 0) {
+        setValue('fossil', state.values.fossil - amt);
+        setValue('atmosphere', state.values.atmosphere + amt);
+        spawn(FLOWS[4], amt);
+      }
+    }
+  }
+
+  // ---------- Hauptschleife ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(now - last, 100);
+    last = now;
+    if (state.running) {
+      state.sim += dt;
+      state.acc += dt;
+      while (state.acc >= state.interval) { state.acc -= state.interval; stepYear(); }
+    }
+    tickParticles();
+    tickValues(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Bedienung ----------
+  function setRunning(on) {
+    state.running = on;
+    stage.classList.toggle('running', on);
+    playBtn.classList.toggle('on', on);
+    playIcon.setAttribute('d', on ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M8 5v14l11-7z');
+    playLabel.textContent = on ? 'Pause' : 'Simulation starten';
+  }
+
+  playBtn.addEventListener('click', () => setRunning(!state.running));
+
+  $('resetBtn').addEventListener('click', () => {
+    setRunning(false);
+    state.year = 0; state.acc = 0;
+    state.values = { ...START };
+    Object.assign(shown, START);
+    for (const k in tweens) delete tweens[k];
+    particles.forEach(p => p.g.remove());
+    particles = [];
+    fossilToggle.checked = false;
+    stage.classList.remove('fossil-on');
+    yearEl.textContent = '0';
+    renderValues();
+  });
+
+  fossilToggle.addEventListener('change', () => stage.classList.toggle('fossil-on', fossilToggle.checked));
+
+  // Regler: rechts = schneller (Intervall 3000 ms bis 200 ms pro Jahr)
+  const readSpeed = () => {
+    state.interval = 3200 - Number(speed.value);
+    state.acc = Math.min(state.acc, state.interval);
+  };
+  speed.addEventListener('input', readSpeed);
+
+  readSpeed();
+  renderValues();
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
