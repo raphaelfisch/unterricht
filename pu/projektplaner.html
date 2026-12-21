@@ -717,10 +717,10 @@
         .week-strip > * { pointer-events: none; }
         .strip-week { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--board); border-left: 1px solid var(--board-deep); font-size: 13px; font-weight: 600; white-space: nowrap; color: #d9ebe6; }
         .strip-week.holiday { background: #fde047; color: var(--text-color); }
-        .strip-week span { position: relative; z-index: 2; }
+        .strip-week span { position: relative; z-index: 1; }
         .strip-week.today span { padding: 1px 4px; border-radius: 4px; background: var(--mint); color: var(--board-deep); }
         .week-strip.tight .today span { padding: 1px 0; border-radius: 3px; }
-        .strip-window { position: absolute; z-index: 1; top: 0; bottom: 0; min-width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 1px var(--board-deep), 0 0 0 4px white; cursor: grab; }
+        .strip-window { position: absolute; z-index: 2; top: 0; bottom: 0; min-width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 1px var(--board-deep), 0 0 0 4px white; cursor: grab; }
         .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
         /* ========== LOOK: Stecktafel ==========
